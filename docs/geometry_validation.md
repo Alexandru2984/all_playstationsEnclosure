@@ -52,12 +52,13 @@ PASS means the stated modeled check passed. REVIEW identifies a procurement or p
 | PASS | PS5 HDMI remains direct | Native HDMI mating position remains accessible to an external cable. |
 | PASS | Isolated original button looms | Eight conceptual isolated interfaces to original button carriers. Revision-specific electrical details are open. |
 | PASS | Installed cable centerlines inside closed shell | All 109 installed centerlines remain inside the shell. The intact external strip cord is separate. |
+| PASS | Round cable jackets inside closed shell | Sampled centerlines plus jacket radii fit for all 109 round cables. Ribbon width requires separate checking. |
 | PASS | Detailed cable keep-out checks | 109 routed centerlines clear the shield, active cooling and protected package fields in the current model. |
-| REVIEW | Cable static bend allowances | 16 runs have preliminary bends tighter than the target. AC-01, AC-03, AC-04, 5V-01, 5V-02, 5V-07, 5V-09, AV-01, AV-12, HD-04, NET-01, NET-03, NET-07, USB-16, CTL-03, FAN-01 |
-| REVIEW | Cable-to-cable dressing screen | 101 sampled close-approach pairs across 44 runs. The cable schedule names the pairs. Separate individual jackets within shared grommets, clips and crossings on the prototype. |
+| REVIEW | Cable static bend allowances | 9 runs have preliminary bends tighter than the target. AC-01, AC-03, AC-04, 5V-07, HD-04, NET-03, NET-07, CTL-03, FAN-01 |
+| REVIEW | Cable-to-cable dressing screen | 39 sampled close-approach pairs across 26 runs. The cable schedule names the pairs. Separate individual jackets within shared grommets, clips and crossings on the prototype. |
 | PASS | Connector body interference screen | 181 molded plug bodies are separated in a conservative AABB check. |
 | PASS | Molded plug access next to installed hardware | Plug grips clear neighboring case envelopes. The mating body and internal RF terminations are intentional. |
-| REVIEW | Cable clearance from representative screw shanks | USB-16 / Retaining M3 × 6 cable-clamp screw |
+| PASS | Cable clearance from representative screw shanks | Sampled centerlines clear the conservative head and shank boxes of 98 placed fasteners. |
 | PASS | Service volumes modeled | 5 disconnected tray and module sweeps; 4 representative tool positions. |
 | PASS | Representative driver volumes | Four driver volumes clear the installed package envelopes; confirm tool length with the real screws. |
 

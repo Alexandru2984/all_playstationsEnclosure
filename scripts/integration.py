@@ -99,6 +99,45 @@ def rounded_path(points, target, cable_diameter):
     return knots,samples,min(radii,default=None)
 
 
+def separation_candidates(points, at, radius):
+    """Offer local parallel shifts without moving either connector."""
+    axes = tuple(Vector(axis) for axis in ((1,0,0),(0,1,0),(0,0,1)))
+    i=min(range(1,len(points)-1),key=lambda j:(at-points[j]).length_squared)
+    before,corner,after=points[i-1:i+2]
+    direction=(after-before).normalized()
+    directions=sorted(axes,key=lambda axis:abs(direction.dot(axis)))[:2]
+    if (at-corner).length < max(24,radius*1.6):
+        for axis in directions:
+            for delta in (4,-4,7,-7):
+                candidate=list(points)
+                candidate[i]=corner+axis*delta
+                yield candidate
+
+    # A crossing far from an existing turn can be bypassed with two shallow
+    # returns along the same span. Retain the original connector tangent.
+    closest=None
+    for j,(a,b) in enumerate(zip(points,points[1:])):
+        span=b-a
+        if span.length<max(39,radius*2.7):
+            continue
+        along=(at-a).dot(span.normalized())
+        half=max(15,radius*1.13)
+        if not half+4<along<span.length-half-4:
+            continue
+        center=a+span.normalized()*along
+        distance=(at-center).length
+        if distance<10 and (closest is None or distance<closest[0]):
+            closest=(distance,j,center,span.normalized(),half)
+    if closest is not None:
+        _,j,p,tangent,half=closest
+        other=sorted(axes,key=lambda axis:abs(tangent.dot(axis)))[:2]
+        for axis in other:
+            for delta in (4,-4,7,-7):
+                offset=(axis-tangent*axis.dot(tangent)).normalized()*delta
+                additions=[p-tangent*half,p+offset,p+tangent*half]
+                yield points[:j+1]+additions+points[j+1:]
+
+
 class Harness:
     def __init__(self, model):
         self.m = model
@@ -176,45 +215,71 @@ class Harness:
         fields = self.obstacles
         obstacles = clearance.selected_boxes(fields,owners,start,end,family)
         proposed = [start,*points,end]
-        route,repairs = clearance.route_clear(proposed,obstacles,diameter/2,(self.m.W,self.m.D,self.m.H))
-        def draw(path, radius_target):
-            knots,samples,radius = rounded_path(path,radius_target,diameter)
+        limits = (self.m.W,self.m.D,self.m.H)
+        route,repairs = clearance.route_clear(proposed,obstacles,diameter/2,limits)
+        route=[Vector(p) for p in route]
+
+        def collisions(samples):
+            margin=diameter/2
+            window=[(min(v)-margin,max(v)+margin) for v in zip(*samples)]
             hits = [label for label,obstacle in obstacles.items()
-                    if any(clearance.segment_hit(p,q,obstacle,diameter/2)
-                           for p,q in zip(samples,samples[1:]))]
-            return knots,samples,radius,hits
+                    if all(a<hi and b>lo for (a,b),lo,hi in zip(window,*obstacle))
+                    and any(clearance.segment_hit(p,q,obstacle,margin) for p,q in zip(samples,samples[1:]))]
+            if any(lo<0 or hi>limit for (lo,hi),limit in zip(window,limits)):
+                hits.append("Closed shell boundary")
+            return hits
+
+        def draw(path,radius_target):
+            k,s,r=rounded_path(path,radius_target,diameter)
+            return k,s,r,collisions(s)
+
         simple = simplify_bends(route,obstacles,bend,diameter)
         knots,samples,radius,hits = draw(simple,bend)
         if hits:
-            alternatives = (draw(route,bend),draw(simple,bend*.70),draw(route,bend*.70))
-            knots,samples,radius,hits = min([(knots,samples,radius,hits),*alternatives],
-                key=lambda option: (len(option[-1]),-(option[2] or bend)))
+            choices = [(simple,(knots,samples,radius,hits)),(route,draw(route,bend)),
+                       (simple,draw(simple,bend*.70)),(route,draw(route,bend*.70))]
+            simple,(knots,samples,radius,hits) = min(choices,key=lambda o:(len(o[1][3]),-(o[1][2] or bend)))
+
         def occupied(path):
-            crossings = set()
+            contacts = {}
             for p in path[5:-5:2]:
                 cell = tuple(math.floor(v/6) for v in p)
                 for dx,dy,dz in ((0,0,0),(1,0,0),(-1,0,0),(0,1,0),(0,-1,0),(0,0,1),(0,0,-1)):
                     for earlier,prior_d,pid,prior_family in self.dressing.get((cell[0]+dx,cell[1]+dy,cell[2]+dz),()):
                         if family==prior_family=="Analog video":
                             continue
-                        if (earlier-p).length < (diameter+prior_d)*.41:
-                            crossings.add(pid)
-            return crossings
+                        overlap=(diameter+prior_d)*.41-(earlier-p).length
+                        if overlap>contacts.get(pid,(0,None))[0]:
+                            contacts[pid]=(overlap,p)
+            return contacts
+
         crossings=occupied(samples)
-        # Separate parallel runs where their lane has spare section without
-        # trading a solid collision for a cosmetic cable-to-cable crossing.
-        if crossings and not hits and len(simple)>3:
-            for delta in ((3.4,2.4,0),(-3.4,-2.4,0),(3.4,0,2.4),(-3.4,0,-2.4),(0,3.8,2.8)):
-                test = [point+Vector(delta) if 0<i<len(simple)-1 else point for i,point in enumerate(simple)]
-                alternative = draw(test,bend)
-                if alternative[3] or (alternative[2] is not None and radius and alternative[2]<min(radius*.85,bend-1)):
-                    continue
-                other = occupied(alternative[1])
-                if len(other)<len(crossings):
-                    knots,samples,radius,hits=alternative
-                    crossings=other
-                    simple=test
+        # Keep hard clearances and avoid making a bend tighter when dressing a loom.
+        def consider(test):
+            nonlocal knots,samples,radius,hits,crossings,simple
+            k,s,r=rounded_path(test,bend,diameter)
+            if r is not None and r<min(radius or bend,bend)-.08:
+                return
+            candidate=occupied(s)
+            if len(candidate)<len(crossings) and not collisions(s):
+                knots,samples,radius,hits,crossings,simple=k,s,r,[],candidate,test
+
+        if crossings and not hits and len(simple)>2:
+            for delta in ((3.4,2.4,0),(-3.4,-2.4,0),(3.4,0,2.4),(-3.4,0,-2.4),(0,3.8,2.8),
+                          (0,-5,3),(5,0,-3),(-5,0,3),(0,5,-3)):
+                consider([point+Vector(delta) if 0<i<len(simple)-1 else point for i,point in enumerate(simple)])
                 if not crossings:
+                    break
+            for _ in range(2):
+                previous=len(crossings)
+                for peer,(_,at) in sorted(crossings.items(),key=lambda item:-item[1][0])[:2]:
+                    if peer not in crossings:
+                        continue
+                    for candidate in separation_candidates(simple,at,bend):
+                        consider(candidate)
+                        if peer not in crossings:
+                            break
+                if len(crossings)==previous:
                     break
         for p in samples[5:-5:2]:
             self.dressing[tuple(math.floor(v/6) for v in p)].append((p,diameter,key,family))
@@ -377,7 +442,7 @@ def device_ports(h):
         port("upscaler",f"in{i}","RCA","front",x)
     port("upscaler","HDMI","HDMI","right",22)
     port("upscaler","5V","Micro USB","left",-17)
-    port("video_adapters","RGB","SCART","front",-5)
+    port("video_adapters","RGB","SCART","right",0)
     for i,x in enumerate((-28,-14,0,14,28),1):
         port("video_adapters",f"out{i}","RCA","rear",x)
     port("video_adapters","5V","Micro USB","rear",44)
@@ -489,7 +554,7 @@ def video_and_network(h):
     m = h.m
     # Shared component format, including stereo. Each group of five is one cable loom.
     h.run("AV-01","PS1.AV","video_adapters.RGB","Analog video",
-          [(272,369,174),(381,370,176),(381,428,151),(358,428,107),(245,429,112),(222,306,113),(245,311,96)],
+          [(273,371,172),(382,381,172),(386,422,146),(383,423,110),(369,380,97)],
           note="Native RGB SCART to RGB2COMP-format transcoder. Use donor-compatible sync and analog audio.")
     h.anchor("av.PS2","PS2 YPbPr/stereo branch",(220,143,118))
     h.anchor("av.PSP","PSP YPbPr/stereo branch",(223,131,116))
@@ -525,7 +590,7 @@ def video_and_network(h):
     h.run("HD-06","hdmi_switch.out","HDMI.OUT1","HDMI",[(396,263,112),(398,299,124),
           (396,m.D-38,122),(337,m.D-28,121),(302,m.D-33,107)],
           note="Shared output. The PS5 HDMI port is accessible directly with an external cable.")
-    h.run("NET-01","LAN.uplink","router.0","Ethernet",[(374,420,74),(385,350,64),(380,297,58),(248,298,55)])
+    h.run("NET-01","LAN.uplink","router.0","Ethernet",[(316,411,91),(375,398,91),(390,366,75),(392,334,50)])
     h.run("NET-02","router.1","PS2.LAN","Ethernet",[(276,284,64),(395,293,72),(396,378,113),
           (384,423,146),(385,398,220),(320,377,222)])
     h.run("NET-03","router.2","PS3.LAN","Ethernet",[(292,274,65),(402,284,71),(402,354,128),
@@ -559,9 +624,10 @@ def usb(h):
     h.run("USB-15","PS5.USB-C","Front.USB4","USB",[(124,80,265),(159,70,256),
           (171,68,152),(173,70,125),(203,69,125),(335,44,114)],
           status="Conditional",note="Reserve an approved bus-powered active interface with an upstream and downstream port; verify USB link and module fit.")
-    h.run("USB-16","PS2.USB2","permanent_storage.USB","USB",[(353,36,212),(396,45,190),
-          (393,55,128),(380,65,111),(238,76,108),(208,102,61),(211,130,48)],
-          status="Conditional",note="Permanent PS2 storage path / optional OPL medium, independent of selector.")
+    h.run("USB-16","PS2.USB2","permanent_storage.USB","USB",[(341,25,212),(373,31,194),
+          (372,48,150),(371,48,111),(374,51,70),(375,145,67),
+          (230,145,65),(211,131,47)],
+          status="Conditional",note="Permanent PS2 storage / optional OPL medium. Uses the inboard edge of the front grommet and lower deck service lane.")
     h.anchor("Vita.capture_park","Vita capture lead parked beside charge jack",(100,68,366))
     h.run("USB-17","Vita.capture_park","vita_host.USB","USB",[(92,84,360),(174,73,337),
           (173,69,149),(175,69,124),(201,66,125),(390,67,124),(395,200,91),(388,226,43)],
@@ -626,8 +692,10 @@ def controls(h):
         p = (m.W-8,y-64,z+54)
         h.port(f"fan{i}.tail",f"Auxiliary fan {i} detachable lead","Fan PWM",p,(0,-1,0),
                "16_Cooling/Auxiliary fans")
+        turns=[(397,46,z+78),(401,31,z+61),(402,34,z+54)] if i==1 else [
+            (397,49,z+65),(399,y-91,z+59),(402,y-91,z+52)]
         h.run(f"FAN-0{i}",f"fan_control.fan{i}",f"fan{i}.tail","Fan",
-              [(213,192,60),(379,75,118),(390,53,143),(397,49,z+65),(399,y-91,z+59),(402,y-91,z+52)],
+              [(213,192,60),(379,75,118),(390,53,143),*turns],
               note="5 V PWM fan reserved. Use a controller confirmed for this voltage and fan family.")
     for i,(name,p,way) in enumerate([
         ("Left cold-air frame",(14,101,427),[(184,67,125),(162,71,157),(14,71,247),(14,71,416)]),

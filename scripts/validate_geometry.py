@@ -307,6 +307,16 @@ def main():
                         for sample in route["samples"])]
     check("Installed cable centerlines inside closed shell",not off_shell,
           ", ".join(off_shell) or f"All {len(routes)} installed centerlines remain inside the shell. The intact external strip cord is separate.")
+    round_routes = [route for route in routes if route["interface"] != "FFC"]
+    outside_jackets = []
+    for route in round_routes:
+        radius = route["diameter"]/2
+        for coords,limit in zip(zip(*route["samples"]),(W,D,H)):
+            if min(coords)<radius-TOL or max(coords)>limit-radius+TOL:
+                outside_jackets.append(route["id"])
+                break
+    check("Round cable jackets inside closed shell",not outside_jackets,
+          ", ".join(outside_jackets) or f"Sampled centerlines plus jacket radii fit for all {len(round_routes)} round cables. Ribbon width requires separate checking.")
     bent = [c["id"] for c in routes if c["bend_measured"] is not None
             and c["bend_measured"]+.2<c["bend_target"]]
     keepouts = [c for c in routes if c["route_review"]]

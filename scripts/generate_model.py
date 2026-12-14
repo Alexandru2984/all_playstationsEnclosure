@@ -1160,16 +1160,19 @@ def mounting_details():
     for (x,y,a,b) in [(391,57,152,515),(394,D-41,143,332),(173,76,151,511)]:
         for d in (-8,8):
             box("Open cable channel side lip",(x+d,y,(a+b)/2),(2,3,b-a),management,"Frame",.45)
+        previous_z = a-10
         for nominal_z in range(a+18,b-10,46):
             segments = [(p,q,route["diameter"]/2) for route in keepouts
                         for p,q in zip(route["samples"],route["samples"][1:])
-                        if abs(p[0]-x)<20 and abs(p[1]-y)<15 and abs(p[2]-nominal_z)<30]
+                        if abs(p[0]-x)<20 and abs(p[1]-y)<18 and abs(p[2]-nominal_z)<38]
             def clear_anchor(xx,zz):
-                volume = ((xx-2.58,y-7,zz-2.58),(xx+2.58,y+.5,zz+2.58))
+                volume = ((xx-2.65,y-7.1,zz-2.65),(xx+2.65,y+.6,zz+2.65))
                 return not any(integration.clearance.segment_hit(p,q,volume,r)
                                for p,q,r in segments)
-            xx,z = next(((x+dx,nominal_z+dz) for dz in (0,-5,5,-10,10,-15,15,-19,19) for dx in (9,-9)
-                         if clear_anchor(x+dx,nominal_z+dz)),(x+9,nominal_z))
+            positions = (nominal_z+dz for dz in (0,-5,5,-10,10,-15,15,-19,19,-23,23,-27,27))
+            xx,z = next(((xx,z) for z in positions if z>=max(a+6,previous_z+13) and z<=b-6
+                         for xx in (x+9,x-9) if clear_anchor(xx,z)),(x+9,nominal_z))
+            previous_z = z
             box("Detachable loom clamp bridge",(x,y-4,z),(20,2.8,7),management,"ABS",.6)
             fastener("Retaining M3 × 6 cable-clamp screw",(xx,y-5.5,z),3,6,1,management,-1)
     for y in (90,191,280,410):
@@ -1358,7 +1361,7 @@ VIEWS = [
     ("17_antenna_placement", "Antenna placement", "Original-device RF envelopes and thin coax routes", (-460,-1050,760), (205,174,334), 830, (1600,1200)),
     ("18_tray_fasteners", "Tray and hardware detail", "Drilled trays / insulating spacers / retained guide rails", (745,-15,550), (296,159,193), 383, (1600,1200)),
     ("19_panel_attachment", "Panel attachment", "Captive fasteners, tabs, filter clips and USB hatch hardware", (660,-670,735), (226,145,307), 1000, (1600,1200)),
-    ("20_cable_routing", "Cable routing", "Installed cable paths / service slack and cable guides", (835,-855,813), (207,196,259), 810, (1600,1200)),
+    ("20_cable_routing", "Cable routing", "Installed cable paths / service slack and cable guides", (835,-855,813), (207,210,293), 1065, (1600,1200)),
     ("21_exploded_service", "Exploded service assembly", "Tool-released panels, cradles and tray groups", (1310,-1750,1290), (W/2,193,317), 1690, (1600,1200)),
     ("22_installed_top", "Installed auxiliary plan", "Top-down section at the technical deck / outlines above", (W/2,D/2,1460), (W/2,D/2,0), 752, (1600,1200)),
 ]
