@@ -1,0 +1,16 @@
+# Blender recovery and rotating saves
+*.blend[0-9]*
+*.blend@
+*.blend~
+
+# Preview output and temporary render files
+/renders/previews/
+/renders/tmp/
+*.log
+*.tmp
+*.swp
+
+# Python
+__pycache__/
+*.py[cod]
+.cache/

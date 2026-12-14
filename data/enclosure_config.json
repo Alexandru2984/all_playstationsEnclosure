@@ -1,0 +1,175 @@
+{
+  "outer_xyz": [
+    410,
+    470,
+    570
+  ],
+  "body_bottom": 16,
+  "frame_profile": 20,
+  "panel_thickness": 2,
+  "divider_x": 188,
+  "tech_roof_z": 141,
+  "variants_hwd": {
+    "Compact": [
+      500,
+      300,
+      450
+    ],
+    "Balanced": [
+      550,
+      350,
+      450
+    ],
+    "Spacious": [
+      600,
+      400,
+      500
+    ]
+  },
+  "min_geometry_hwd": [
+    566,
+    400,
+    470
+  ],
+  "modules": {
+    "PS1": {
+      "center_xy": [
+        291,
+        199
+      ],
+      "bottom_z": 155,
+      "remove": "+X"
+    },
+    "PS2": {
+      "center_xy": [
+        290,
+        193
+      ],
+      "bottom_z": 204,
+      "remove": "+X"
+    },
+    "PS3": {
+      "center_xy": [
+        326.5,
+        216
+      ],
+      "bottom_z": 250,
+      "remove": "+X"
+    },
+    "PS4": {
+      "center_xy": [
+        238.5,
+        216
+      ],
+      "bottom_z": 266,
+      "remove": "+X"
+    },
+    "PS5": {
+      "center_xy": [
+        102,
+        211
+      ],
+      "bottom_z": 155,
+      "remove": "-X"
+    },
+    "PSP": {
+      "center_xy": [
+        67,
+        39
+      ],
+      "bottom_z": 157,
+      "remove": "-Y"
+    },
+    "Vita": {
+      "center_xy": [
+        68.5,
+        39
+      ],
+      "bottom_z": 345,
+      "remove": "-Y"
+    },
+    "PSTV": {
+      "center_xy": [
+        151,
+        39
+      ],
+      "bottom_z": 335,
+      "remove": "-Y"
+    }
+  },
+  "auxiliary_centers": {
+    "strip": [
+      87,
+      235,
+      56
+    ],
+    "router": [
+      308,
+      344.5,
+      50.5
+    ],
+    "analog_switch": [
+      289,
+      62,
+      96
+    ],
+    "upscaler": [
+      290,
+      159,
+      98
+    ],
+    "hdmi_switch": [
+      289,
+      275,
+      96
+    ],
+    "video_adapters": [
+      272,
+      365,
+      94.5
+    ],
+    "usb_switch": [
+      308,
+      60,
+      44
+    ],
+    "vita_host": [
+      310,
+      245,
+      44.5
+    ],
+    "esp32": [
+      251,
+      124,
+      39
+    ],
+    "isolated_io": [
+      329,
+      129,
+      40.5
+    ],
+    "fan_control": [
+      321,
+      177,
+      39.5
+    ]
+  },
+  "fans_yz": [
+    [
+      128,
+      334
+    ],
+    [
+      260,
+      447
+    ]
+  ],
+  "clearance_mm": {
+    "ps5_left_intake": 47,
+    "ps5_right_intake": 31,
+    "major_connector_depth": 72,
+    "minimum_ps5_right": 25,
+    "minimum_cable_outer_space": 85,
+    "ps5_filter_service": 35
+  }
+}

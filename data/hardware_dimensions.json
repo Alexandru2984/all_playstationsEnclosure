@@ -1,0 +1,598 @@
+{
+  "units": "mm",
+  "catalog_order": "native width, depth, height unless described as layout XYZ",
+  "confidence": {
+    "VERIFIED": "Published dimensions or feature supported by cited manufacturer or teardown",
+    "DERIVED": "Calculated from stated dimensions or photo reference",
+    "ESTIMATED": "Engineering allowance informed by enclosure or teardown",
+    "PLACEHOLDER": "Editable nominal value pending physical measurement"
+  },
+  "hardware": {
+    "PS1": {
+      "baseline": "SCPH-55xx / PU-18",
+      "layout_xyz": [
+        164,
+        248,
+        32
+      ],
+      "confidence": "ESTIMATED",
+      "method": "Rotated installed package, with board, original PSU outline, storage and controller adapter allowances. PCB outline and holes are placeholders.",
+      "sources": [
+        "https://manuals.plus/m/6252f71fcac609eb29eb374987dc966f4c4ade99501a01d350801403570ac72c.pdf",
+        "https://gamingdoc.org/wp-content/uploads/2020/07/Sony_PS_one_SCPH-100_series_service_manual_5th_edition.pdf",
+        "https://shop.modinfrance.fr/en/playstation/54-453-ps1-xstation-optical-discdrive-emulator.html"
+      ],
+      "alternatives": {
+        "SCPH-55xx / PU-18": {
+          "retail_xyz": [
+            270,
+            188,
+            60
+          ],
+          "confidence": "VERIFIED"
+        },
+        "SCPH-100x / board check": {
+          "layout_xyz": [
+            172,
+            257,
+            36
+          ],
+          "confidence": "PLACEHOLDER"
+        },
+        "SCPH-10x PSone": {
+          "retail_xyz": [
+            193,
+            144,
+            38
+          ],
+          "layout_xyz": [
+            145,
+            192,
+            29
+          ],
+          "confidence": "VERIFIED",
+          "layout_confidence": "ESTIMATED"
+        }
+      }
+    },
+    "PS2": {
+      "baseline": "SCPH-700xx Slim",
+      "layout_xyz": [
+        154,
+        231,
+        32
+      ],
+      "confidence": "ESTIMATED",
+      "method": "Rotated Slim retail footprint rounded up plus essential shrouding allowance. The tray includes original fan and heatsink.",
+      "sources": [
+        "https://www.playstation.com/content/dam/global_pdc/en/corporate/support/manuals/ps2-docs/JA_SCPH-70000CB_WEB.pdf",
+        "https://en.wikipedia.org/wiki/PlayStation_2_models",
+        "https://github.com/ps2homebrew/Open-PS2-Loader"
+      ],
+      "alternatives": {
+        "SCPH-700xx Slim": {
+          "retail_xyz": [
+            230,
+            152,
+            28
+          ],
+          "confidence": "VERIFIED"
+        },
+        "SCPH-900xx Slim": {
+          "layout_xyz": [
+            154,
+            231,
+            37
+          ],
+          "confidence": "PLACEHOLDER"
+        },
+        "SCPH-300xx Fat": {
+          "retail_xyz": [
+            302,
+            183,
+            78
+          ],
+          "layout_xyz": [
+            183,
+            302,
+            78
+          ],
+          "confidence": "ESTIMATED"
+        }
+      }
+    },
+    "PS3": {
+      "baseline": "CECH-20xx / 21xx Slim",
+      "layout_xyz": [
+        65,
+        290,
+        290
+      ],
+      "confidence": "DERIVED",
+      "method": "Upright conservative outer-size reservation; internal fan, duct, PSU and optical positions visually approximated.",
+      "sources": [
+        "https://www.playstation.com/content/dam/global_pdc/en/corporate/support/manuals/ps3-docs/CECH-2001A_2001B-2.85_2_EN_ES_AMER_IM.pdf",
+        "https://www.playstation.com/ja-jp/support/hardware/ps3-models-differences/",
+        "https://en.wikipedia.org/wiki/PlayStation_3_technical_specifications",
+        "https://www.ifixit.com/News/14171/playstation-3-slim-teardown",
+        "https://www.ifixit.com/guide/playstation%2B3%2Bslim%2Bantennas%2Breplacement/3229",
+        "https://www.ifixit.com/Teardown/PlayStation%2B3%2BSuper%2BSlim%2BTeardown/10670",
+        "https://consolemods.org/wiki/PS3%3AFAQ"
+      ],
+      "alternatives": {
+        "CECH-20xx / 21xx Slim": {
+          "retail_xyz": [
+            290,
+            290,
+            65
+          ],
+          "confidence": "VERIFIED"
+        },
+        "CECH-40xx Super Slim": {
+          "retail_xyz": [
+            290,
+            230,
+            60
+          ],
+          "layout_xyz": [
+            60,
+            230,
+            290
+          ],
+          "confidence": "VERIFIED",
+          "layout_confidence": "DERIVED"
+        },
+        "CECH-Axx Fat": {
+          "retail_xyz": [
+            325,
+            274,
+            98
+          ],
+          "layout_xyz": [
+            98,
+            274,
+            325
+          ],
+          "confidence": "VERIFIED",
+          "layout_confidence": "DERIVED"
+        }
+      }
+    },
+    "PS4": {
+      "baseline": "CUH-22xx Slim",
+      "layout_xyz": [
+        39,
+        288,
+        265
+      ],
+      "confidence": "DERIVED",
+      "method": "Upright outer-case reservation. Original fan, shielding, drive and PSU retained in the concept.",
+      "sources": [
+        "https://www.playstation.com/en-sk/ps4/tech-specs/",
+        "https://consolehardware.com/ps4-models-compared/",
+        "https://www.ifixit.com/Teardown/PlayStation+4+Slim+Teardown/73193",
+        "https://documents.cdn.ifixit.com/pdf/ifixit/guide_103362_en.pdf"
+      ],
+      "alternatives": {
+        "CUH-22xx Slim": {
+          "retail_xyz": [
+            265,
+            288,
+            39
+          ],
+          "confidence": "VERIFIED"
+        },
+        "CUH-10xx Original": {
+          "retail_xyz": [
+            275,
+            305,
+            53
+          ],
+          "layout_xyz": [
+            53,
+            305,
+            275
+          ],
+          "confidence": "VERIFIED",
+          "layout_confidence": "DERIVED"
+        },
+        "CUH-70xx Pro": {
+          "retail_xyz": [
+            295,
+            327,
+            55
+          ],
+          "layout_xyz": [
+            55,
+            327,
+            295
+          ],
+          "confidence": "VERIFIED",
+          "layout_confidence": "DERIVED"
+        }
+      }
+    },
+    "PS5": {
+      "baseline": "CFI-10xxA launch disc packaging baseline",
+      "layout_xyz": [
+        104,
+        260,
+        390
+      ],
+      "confidence": "DERIVED",
+      "method": "Sony retail dimensions rotated upright, excluding stand. The internal geometry is approximate and no stock part is specified for removal.",
+      "fan": {
+        "diameter": 120,
+        "thickness": 45,
+        "confidence": "VERIFIED",
+        "center_from_front_and_bottom": [
+          61,
+          306
+        ],
+        "position_confidence": "ESTIMATED"
+      },
+      "sources": [
+        "https://blog.playstation.com/2020/09/16/playstation-5-launches-in-november-starting-at-399-for-ps5-digital-edition-and-499-for-ps5-with-ultra-hd-blu-ray-disc-drive/",
+        "https://blog.playstation.com/2020/10/07/ps5-teardown-an-inside-look-at-our-most-transformative-console-yet/",
+        "https://www.ifixit.com/Teardown/PlayStation%2B5%2BTeardown/138280",
+        "https://www.ifixit.com/Guide/PlayStation%2B5%2B%282021%2Brevision%29%2BWiFi%2BAntenna%2BReplacement/214514",
+        "https://blog.playstation.com/2023/10/10/new-look-for-ps5-console-this-holiday-season/",
+        "https://blog.playstation.com/2024/11/07/getting-started-with-playstation-5-pro-out-today/"
+      ],
+      "alternatives": {
+        "CFI-10xxA launch disc packaging baseline": {
+          "retail_xyz": [
+            390,
+            260,
+            104
+          ],
+          "confidence": "VERIFIED"
+        },
+        "CFI-10xxB launch digital": {
+          "retail_xyz": [
+            390,
+            260,
+            92
+          ],
+          "layout_xyz": [
+            92,
+            260,
+            390
+          ],
+          "confidence": "VERIFIED",
+          "layout_confidence": "DERIVED"
+        },
+        "CFI-20xxA Slim disc": {
+          "retail_xyz": [
+            358,
+            216,
+            96
+          ],
+          "layout_xyz": [
+            96,
+            216,
+            358
+          ],
+          "confidence": "VERIFIED",
+          "layout_confidence": "DERIVED"
+        },
+        "CFI-20xxB Slim digital": {
+          "retail_xyz": [
+            358,
+            216,
+            80
+          ],
+          "layout_xyz": [
+            80,
+            216,
+            358
+          ],
+          "confidence": "VERIFIED",
+          "layout_confidence": "DERIVED"
+        },
+        "CFI-70xx Pro as shipped": {
+          "retail_xyz": [
+            388,
+            216,
+            89
+          ],
+          "layout_xyz": [
+            89,
+            216,
+            388
+          ],
+          "confidence": "VERIFIED",
+          "layout_confidence": "DERIVED"
+        }
+      }
+    },
+    "PSP": {
+      "baseline": "PSP-3000-shaped allowance, owned revision unknown",
+      "layout_xyz": [
+        73,
+        24,
+        174
+      ],
+      "confidence": "ESTIMATED",
+      "method": "Upright cassette with peripheral edges and cabling. Board envelope and connector locations are placeholders.",
+      "sources": [
+        "https://blog.playstation.com/2011/01/21/take-that-society-the-softer-seedier-side-of-ys-i-ii-chronicles/",
+        "https://www.playstation.com/content/dam/global_pdc/en-gb/corporate/support/manuals/psp-docs/psp-3004/PSP-3004-QR%24en-gb.pdf",
+        "https://www.sony.com/en/SonyInfo/IR/news/8ido18000001tb03-att/PSPgo.pdf",
+        "https://manuals.playstation.net/document/en/psp/current/settings/bl_manage.html",
+        "https://sonyinteractive.com/en/press-releases/pspplaystationportable-becomes-slimmer-and-lighter/",
+        "https://www.psdevwiki.com/psp/index.php/SKU_Models",
+        "https://manuals.playstation.net/document/en/psp/current/settings/default_1001.html"
+      ],
+      "alternatives": {
+        "PSP-3000-shaped allowance, owned revision unknown": {
+          "retail_xyz": [
+            169.4,
+            71.4,
+            18.6
+          ],
+          "confidence": "VERIFIED"
+        },
+        "PSP-1000": {
+          "retail_xyz": [
+            170,
+            74,
+            23
+          ],
+          "layout_xyz": [
+            76,
+            29,
+            174
+          ],
+          "confidence": "ESTIMATED"
+        },
+        "PSP-2000": {
+          "retail_xyz": [
+            169.4,
+            71.4,
+            18.6
+          ],
+          "layout_xyz": [
+            73,
+            24,
+            174
+          ],
+          "confidence": "VERIFIED",
+          "layout_confidence": "ESTIMATED"
+        },
+        "PSP-N1000 Go": {
+          "retail_xyz": [
+            128,
+            69,
+            16.5
+          ],
+          "layout_xyz": [
+            72,
+            24,
+            134
+          ],
+          "confidence": "VERIFIED",
+          "layout_confidence": "ESTIMATED"
+        }
+      }
+    },
+    "Vita": {
+      "baseline": "PCH-2000",
+      "layout_xyz": [
+        88,
+        23,
+        186
+      ],
+      "confidence": "ESTIMATED",
+      "method": "Upright cassette for board and essential peripherals within slightly oversize retail envelope.",
+      "sources": [
+        "https://www.psdevwiki.com/vita/SKU_Models",
+        "https://www.ifixit.com/Teardown/PlayStation%2BVita%2BTeardown/7872",
+        "https://www.youtube.com/watch?v=PTlzr8SUvPY",
+        "https://github.com/xerpi/vita-udcd-uvc"
+      ],
+      "alternatives": {
+        "PCH-2000": {
+          "retail_xyz": [
+            183.6,
+            85.1,
+            15
+          ],
+          "confidence": "VERIFIED"
+        },
+        "PCH-1000": {
+          "retail_xyz": [
+            182,
+            83.5,
+            18.6
+          ],
+          "layout_xyz": [
+            87,
+            28,
+            186
+          ],
+          "confidence": "VERIFIED",
+          "layout_confidence": "ESTIMATED"
+        }
+      }
+    },
+    "PSTV": {
+      "baseline": "VTE-1000",
+      "layout_xyz": [
+        72,
+        22,
+        111
+      ],
+      "confidence": "ESTIMATED",
+      "method": "Upright cassette based on complete product with space for the stock enclosure or board carrier.",
+      "sources": [
+        "https://sonyinteractive.com/en/press-releases/2014/sony-computer-entertainment-introduces-playstationtv-for-north-america-europe-and-the-pal-region/",
+        "https://fccid.io/AK8VTE1001F1"
+      ],
+      "alternatives": {
+        "VTE-1000": {
+          "retail_xyz": [
+            105,
+            65,
+            13.6
+          ],
+          "confidence": "VERIFIED"
+        }
+      }
+    }
+  },
+  "auxiliary": {
+    "strip": {
+      "xyz": [
+        100,
+        420,
+        60
+      ],
+      "confidence": "VERIFIED",
+      "revision": "Brennenstuhl Primera-Line 1153300120, manufacturer non-packaged product envelope; photograph-derived outlet approximation",
+      "sources": [
+        "https://www.brennenstuhl.com/en-DE/products/extension-leads/primera-line-extension-lead-10-way-black-2m-h05vv-f-3g1-5-each-5-sockets-switched",
+        "https://www.buerklin.com/en/p/brennenstuhl/power-outlet-strips-and-cable-drums/1-15330-0-120/07L4615/",
+        "https://vikiwat.com/power-strip-10-2m-black"
+      ]
+    },
+    "plug": {
+      "xyz": [
+        42,
+        44,
+        34
+      ],
+      "oversize_wall_wart_xyz": [
+        64,
+        69,
+        51
+      ],
+      "confidence": "ESTIMATED",
+      "revision": "low-profile corded CEE 7/7 and comparison brick",
+      "sources": [
+        "https://en.wikipedia.org/wiki/CEE_7"
+      ]
+    },
+    "inline_adapter": {
+      "xyz": [
+        33,
+        72,
+        32
+      ],
+      "confidence": "PLACEHOLDER",
+      "revision": "original adapter envelope only"
+    },
+    "router": {
+      "xyz": [
+        120,
+        101,
+        37
+      ],
+      "confidence": "VERIFIED",
+      "revision": "MikroTik hAP ax2 packaging representative",
+      "sources": [
+        "https://mikrotik.com/product/hap_ax2",
+        "https://manual.mikrotik.com/hardware/hap-ax-2/"
+      ]
+    },
+    "analog_switch": {
+      "xyz": [
+        148,
+        57,
+        23
+      ],
+      "confidence": "PLACEHOLDER",
+      "revision": "3+ inputs plus audio, format TBD"
+    },
+    "upscaler": {
+      "xyz": [
+        150,
+        73,
+        27
+      ],
+      "confidence": "ESTIMATED",
+      "revision": "compact shared upscaler, selection TBD",
+      "sources": [
+        "https://www.retrotink.com/shop/retrotink-5x-pro",
+        "https://github.com/RetroScaler/GBSC/blob/main/README.md",
+        "https://videogameperfection.com/products/open-source-scan-converter/"
+      ]
+    },
+    "hdmi_switch": {
+      "xyz": [
+        151,
+        53,
+        23
+      ],
+      "confidence": "PLACEHOLDER",
+      "revision": "5\u20138 input, 1 output"
+    },
+    "video_adapters": {
+      "xyz": [
+        105,
+        33,
+        20
+      ],
+      "confidence": "PLACEHOLDER",
+      "revision": "format normalization allowance"
+    },
+    "usb_switch": {
+      "xyz": [
+        98,
+        64,
+        24
+      ],
+      "confidence": "PLACEHOLDER",
+      "revision": "one selected target host at a time"
+    },
+    "vita_host": {
+      "xyz": [
+        93,
+        62,
+        25
+      ],
+      "confidence": "PLACEHOLDER",
+      "revision": "optional USB host with HDMI output"
+    },
+    "esp32": {
+      "xyz": [
+        57,
+        28,
+        14
+      ],
+      "confidence": "PLACEHOLDER",
+      "revision": "development board"
+    },
+    "isolated_io": {
+      "xyz": [
+        62,
+        34,
+        17
+      ],
+      "confidence": "PLACEHOLDER",
+      "revision": "signal isolation envelope, revision-specific circuitry TBD"
+    },
+    "fan_control": {
+      "xyz": [
+        54,
+        29,
+        15
+      ],
+      "confidence": "PLACEHOLDER",
+      "revision": "optional 2-channel controller"
+    },
+    "aux_fan": {
+      "xyz": [
+        120,
+        120,
+        25
+      ],
+      "hole_pitch": 105,
+      "confidence": "VERIFIED",
+      "revision": "standard 120 mm fan",
+      "sources": [
+        "https://www.noctua.at/en/products/nf-a12x25-uln/specifications"
+      ]
+    }
+  }
+}
