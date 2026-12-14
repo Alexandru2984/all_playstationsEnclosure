@@ -54,3 +54,7 @@ The automated mechanical checks cover enclosure bounds, separations of the insta
 2. Measure revision-specific PS4, PS1/PS2 and handheld outlines, connector bodies, mounts and underside clearances. Confirm drive access, PS1 PSU enclosure, controller support, battery-free portable operation and how essential peripherals remain connected.
 3. Confirm strip body, lugs, switch travel and cable exit with the real strip. Mock up all plugs and original adapters together. Confirm selected HDMI, USB, Ethernet and AV tails with manufacturer bend specifications, latch access and real service loops.
 4. Compare the ducted PS5 with a stock benchmark before routine use. Check PS3/PS4 auxiliary fan interaction, filter loading and recirculation. Validate the enclosure's response to additional consoles turning on accidentally, as well as fan obstruction or failure, with safe shutdown behavior and a qualified electrical review.
+
+## V0.2.0 integration addendum
+
+The original 410 × 470 × 570 mm exterior and console positions are retained. The [detailed integration report](integration_v0.2.0.md) supersedes the preliminary auxiliary layout, rear connector access, power assumptions and wired port allocation above. It describes the 10-outlet and auxiliary current budget, populated port maps, cabling, service hardware and remaining physical checks.

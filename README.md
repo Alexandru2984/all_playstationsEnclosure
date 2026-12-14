@@ -1,4 +1,4 @@
-# PlayStation All-in-One
+# PlayStation All-in-One · v0.2.0
 
 An editable Blender enclosure for eight original PlayStation systems. The closed envelope is **410 W × 470 D × 570 H mm** including the feet, or **109.84 L**. The design prioritizes one active console at a time and uses a graphite, ribbed front fascia derived from the owner's industrial design reference.
 
@@ -12,7 +12,7 @@ Run from the project directory.
 
 The file opens on **00 Editable assembly**, with the **Open enclosure** view layer active. Use the view layer selector in the top-right of Blender to switch to **Closed enclosure** or **PSP, PS Vita and PS TV**. The portable consoles are labeled board cassettes behind the front panel. Their editable collections are **08_PSP**, **09_PS_Vita**, and **10_PS_TV**.
 
-Enable **19_Clearance_Volumes** to inspect wireframe allowances, **20_Airflow_Visualization** for directional paths, and **21_Dimensions** for elevation dimensions. Scenes **01–09** contain the presentation cameras, lighting and service positions. They display the same editable parts through collection instances where a pose moves. To edit a component, select it in **00 Editable assembly**.
+Enable **19_Clearance_Volumes** to inspect wireframe allowances, **20_Airflow_Visualization** for directional paths, and **21_Dimensions** for elevation dimensions. Scenes **01–22** contain the presentation cameras, connected assembly, hardware close-ups and service positions. They display the same editable parts through collection instances where a pose moves. To edit a component, select it in **00 Editable assembly**.
 
 ## Regenerate, check and render
 
@@ -25,7 +25,7 @@ Blender 5.3.1 was used in background mode. The generator and render script resol
 /snap/bin/blender --background models/playstation_all_in_one.blend --python-exit-code 1 --python scripts/render_views.py
 ```
 
-The validator writes [docs/geometry_validation.md](docs/geometry_validation.md). Append `-- 03 06` to the render command to render only the rear and cutaway. Append `-- --samples 24` to increase sample count. Renders use CPU Cycles with five render threads and no external assets. The editable file is overwritten by the generator. Save manual Blender work to a separate file before regeneration.
+The generator writes [the cable schedule](docs/cable_schedule.csv). The validator writes [the geometry report](docs/geometry_validation.md). Append `-- 03 06` to the render command to render only the rear and cutaway. Append `-- --samples 24` to increase sample count. Renders use CPU Cycles with five render threads and no external assets. The editable file is overwritten by the generator. Save manual Blender work to a separate file before regeneration.
 
 ## Change dimensions and revisions
 
@@ -36,7 +36,7 @@ The validator writes [docs/geometry_validation.md](docs/geometry_validation.md).
 
 ## What is inside
 
-The PS5 has a vertical chamber with side filtration, space to feed both sides of its stock fan and a short isolated rear path. An upright PS4 Slim and PS3 Slim share the other chamber's cold supply, with separate rear exhaust collars. PS1 and PS2 use removable board trays. PSP, Vita and PlayStation TV use front cassettes. A lower technical bay contains a ten-outlet strip segregated from the low-voltage video, network, USB and ESP32 decks.
+The PS5 has a vertical chamber with side filtration, space to feed both sides of its stock fan and a short isolated rear path. An upright PS4 Slim and PS3 Slim share the other chamber's cold supply, with separate rear exhaust collars. PS1 and PS2 use removable board trays. PSP, Vita and PlayStation TV use front cassettes. A lower technical bay contains a ten-outlet strip segregated from the video, network, USB and ESP32 decks. V0.2.0 adds its commercial auxiliary supply, all modeled cable families, the five-port Ethernet expansion, donor-specific controller carriers, rear connector service and mounted tray hardware. See the [integration notes](docs/integration_v0.2.0.md) and [preliminary BOM](docs/bill_of_materials.md).
 
 The provisional donors are PS1 SCPH-55xx/PU-18, PS2 SCPH-700xx Slim, PS3 CECH-20xx/21xx Slim, PS4 CUH-22xx Slim, a launch disc PS5 packaging baseline, a PSP-3000-shaped allowance, Vita PCH-2000 and PS TV VTE-1000. The owner's PS3, PS5 and PSP labels still need to be recorded.
 
@@ -56,3 +56,17 @@ The provisional donors are PS1 SCPH-55xx/PU-18, PS2 SCPH-700xx Slim, PS3 CECH-20
 | Exploded assembly | [08_exploded.png](renders/08_exploded.png) |
 | Internal top plan | [09_top_internal.png](renders/09_top_internal.png) |
 # all_playstationsEnclosure
+
+| Connected internal assembly | [10_connected_assembly.png](renders/10_connected_assembly.png) |
+| Power distribution | [11_power_distribution.png](renders/11_power_distribution.png) |
+| Analog and HDMI hardware | [12_video_distribution.png](renders/12_video_distribution.png) |
+| Router and Ethernet | [13_router_ethernet.png](renders/13_router_ethernet.png) |
+| Legacy controller adapters | [14_controller_adapters.png](renders/14_controller_adapters.png) |
+| ESP32 and control wiring | [15_control_wiring.png](renders/15_control_wiring.png) |
+| PS5 intake clearances | [16_ps5_dual_intake.png](renders/16_ps5_dual_intake.png) |
+| Antenna placement | [17_antenna_placement.png](renders/17_antenna_placement.png) |
+| Drilled trays and retained fasteners | [18_tray_fasteners.png](renders/18_tray_fasteners.png) |
+| Panel attachment | [19_panel_attachment.png](renders/19_panel_attachment.png) |
+| Installed cable routing | [20_cable_routing.png](renders/20_cable_routing.png) |
+| Exploded service assembly | [21_exploded_service.png](renders/21_exploded_service.png) |
+| Installed auxiliary plan | [22_installed_top.png](renders/22_installed_top.png) |

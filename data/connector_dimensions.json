@@ -1,0 +1,40 @@
+{
+  "units": "mm",
+  "description": "Cross-section width and height, insertion length, overmold width, height, length and withdrawal. Published connector shells are separated from estimated molded housings.",
+  "types": {
+    "HDMI": {"shell":[13.9,4.45,8],"body":[19,10,19],"release":25,"confidence":"VERIFIED shell, ESTIMATED overmold","source":"https://en.wikipedia.org/wiki/HDMI"},
+    "Mini HDMI": {"shell":[10.42,2.42,6],"body":[14,9,16],"release":20,"confidence":"VERIFIED nominal shell, ESTIMATED overmold","source":"https://en.wikipedia.org/wiki/HDMI"},
+    "USB A": {"shell":[12,4.5,10],"body":[15,8,17],"release":21,"confidence":"VERIFIED nominal shell, ESTIMATED overmold","source":"https://www.we-online.com/de/components/products/INPUT_OUTPUT_WR_USB_STANDARD"},
+    "USB B": {"shell":[8,7.3,9],"body":[12,11,17],"release":21,"confidence":"ESTIMATED","source":"https://www.startech.com/en-eu/products/hbs304a24a"},
+    "USB C": {"shell":[8.25,2.4,6.6],"body":[12,7,15],"release":18,"confidence":"VERIFIED nominal shell, ESTIMATED overmold","source":"https://www.usb.org/sites/default/files/USB%20Type-C%20Spec%20R2.0%20-%20August%202019_0.pdf"},
+    "Micro USB": {"shell":[6.85,1.8,5],"body":[10,6,13],"release":16,"confidence":"ESTIMATED reference outline","source":"https://www.retrotink.com/shop/retrotink-5x-pro"},
+    "RJ45": {"shell":[11.68,8.1,14],"body":[13,12,16],"release":25,"confidence":"ESTIMATED compact boot and latch envelope","source":"https://www.panduit.com/content/dam/panduit/emea/en/download/ni-catalog-2023-web-cpcb295-sa-eng.pdf"},
+    "C7": {"shell":[16,8,9],"body":[20,12,21],"release":25,"confidence":"ESTIMATED molded equivalent","source":"https://www.schurter.com/en/part/6051.0018"},
+    "C13": {"shell":[23,16,13],"body":[27,17,27],"release":31,"confidence":"ESTIMATED molded equivalent","source":"https://assets.rs-online.com/image/upload/v1699409266/Datasheets/329033a26a54dad7ffa4865e7af2dea9.pdf"},
+    "Schuko": {"shell":[36,36,13],"body":[42,34,44],"release":18,"confidence":"ESTIMATED right-angle CEE 7/7 cord plug","source":"https://www.brennenstuhl.com/de-DE/produkte/steckdosenleisten/primera-line-steckdosenleiste-10-fach-schwarz-2m-h05vv-f-3g1-5-5-fach-schaltbare-steckdosen"},
+    "Barrel": {"shell":[5.5,5.5,11],"body":[10,9,14],"release":18,"confidence":"VERIFIED example barrel, ESTIMATED overmold and unspecified donor mating size","source":"https://www.meanwell.com/Upload/PDF/gst25a/gst25a-spec.pdf"},
+    "RCA": {"shell":[8.3,8.3,8],"body":[10,10,15],"release":19,"confidence":"ESTIMATED slim plug for 5-wide banks","source":"https://www.retrotink.com/shop/retrotink-5x-pro"},
+    "SCART": {"shell":[40,10,9],"body":[45,16,20],"release":24,"confidence":"ESTIMATED low-profile overmold","source":"https://www.retrotink.com/shop/rgb2comp"},
+    "Sony AV": {"shell":[20,6,7],"body":[23,10,17],"release":21,"confidence":"PLACEHOLDER Sony AV multi and PSP proprietary envelopes","source":"https://manuals.playstation.net/document/en/psp/current/settings/index_videoout.html"},
+    "Controller": {"shell":[16,8,8],"body":[19,10,16],"release":18,"confidence":"PLACEHOLDER native connector envelope","source":"https://github.com/darthcloud/BlueRetro/wiki/BlueRetro-System-Specific-User-Manual"},
+    "JST PH": {"shell":[5,3.8,2],"body":[7,5,7],"release":10,"confidence":"ESTIMATED 2 mm pitch detachable family","source":"https://www.jst.com/products/crimp-style-connectors-wire-to-board-type/ph-connector/"},
+    "Fan PWM": {"shell":[10,5,4],"body":[11,6,10],"release":13,"confidence":"ESTIMATED four-position housing","source":"https://www.noctua.at/en/products/nf-a12x25-5v-pwm/specifications"},
+    "FFC": {"shell":[9,1,1],"body":[11,2,4],"release":6,"confidence":"ESTIMATED width and donor pitch","source":"https://www.hirose.com/product/series/FH12"},
+    "MHF": {"shell":[3.1,3,1],"body":[4,3.5,3],"release":5,"confidence":"VERIFIED representative case only","source":"https://www.i-pex.com/product/rf/cable-sizes-and-harness-configurations"}
+  },
+  "cables": {
+    "AC power":[5.4,22],
+    "DC power":[2.8,10],
+    "HDMI":[5.7,22],
+    "Analog video":[5.8,18],
+    "Ethernet":[3.8,16],
+    "USB":[4.0,15],
+    "USB power":[2.8,10],
+    "Controller":[3.4,12],
+    "Control":[2.1,8],
+    "Temperature":[1.35,6],
+    "Fan":[2.1,8],
+    "Antenna":[1.13,5],
+    "FFC":[0.30,4]
+  }
+}

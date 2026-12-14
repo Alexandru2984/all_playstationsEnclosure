@@ -9,6 +9,9 @@ import bpy
 from mathutils import Vector
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(ROOT/"scripts"))
+from route_clearance import segment_hit
+
 CONFIG = json.loads((ROOT/"data/enclosure_config.json").read_text())
 CATALOG = json.loads((ROOT/"data/hardware_dimensions.json").read_text())
 TOL = 0.05
@@ -106,6 +109,18 @@ def main():
     bpy.context.window.view_layer = scene.view_layers["Closed enclosure"]
     bpy.context.view_layer.update()
     outer = collection_bounds(["01_Enclosure"])
+    screw_volumes = {}
+    for obj in bpy.context.view_layer.objects:
+        if "Shank length mm" not in obj:
+            continue
+        axis = obj.matrix_world.to_quaternion() @ Vector((0,0,1))
+        head = obj.matrix_world.translation*1000
+        nose = head-axis*obj["Shank length mm"]
+        rim = head+axis*obj["Nominal diameter mm"]*.5
+        r = obj["Nominal diameter mm"]*.86
+        pad = [r*(1-abs(v)) for v in axis]
+        screw_volumes[obj.name] = (tuple(min(a,b)-p for a,b,p in zip(nose,rim,pad)),
+                                   tuple(max(a,b)+p for a,b,p in zip(nose,rim,pad)))
     open_view = scene.view_layers["Open enclosure"]
     bpy.context.window.view_layer = open_view
     bpy.context.view_layer.update()
@@ -115,7 +130,7 @@ def main():
     check("Scene and units",scene.unit_settings.scale_length==1 and scene.unit_settings.system=="METRIC",
           f"{len(bpy.data.scenes)} scenes, metric, one Blender unit per meter.")
     cameras = [s for s in bpy.data.scenes if s!=scene and s.camera is not None]
-    check("Camera scene count",len(cameras)==9,", ".join(s.name for s in sorted(cameras,key=lambda s:s.name)))
+    check("Camera scene count",len(cameras)==22,", ".join(s.name for s in sorted(cameras,key=lambda s:s.name)))
     systems = list(CATALOG["hardware"])
     check("Original system envelopes",all(s in assets for s in systems),", ".join(systems))
 
@@ -188,6 +203,14 @@ def main():
         check(f"PS5 {window} window alignment",margin>=0,
               f"{margin:g} mm minimum projected margin from provisional RF sight volume to insert edge.")
 
+    rf_margins = {}
+    for label,(window,axes) in voids["Other RF panel openings"].items():
+        entry = voids[label+" RF sight volume"]
+        rf_margins[label] = fits(window,(entry["center"],entry["size"]),axes)
+    check("Other radio-window projections",min(rf_margins.values())>=0,
+          ", ".join(f"{label} {margin:g} mm" for label,margin in rf_margins.items())
+          + ". Projection clearance does not establish radio performance.",True)
+
     clearance = CONFIG["clearance_mm"]
     inward = clearance["ps5_right_intake"]
     x5,y5,z5 = assets["PS5"][0]
@@ -258,11 +281,102 @@ def main():
     check("Physical and operating validation",False,
           "Confirm standoff holes and intake/antenna coordinates, port tooling, cable strain and radii, temperatures, filter restriction, RF performance, simultaneous accidental activation, bonding and electrical integration.",True)
 
+    routes = voids["Detailed cable routes"]
+    ports = voids["Detailed connector positions"]
+    use = voids["Detailed connector usage"]
+    shipped_ac = [route for route in routes if route["interface"]=="AC power"]
+    check("AC outlet capacity",len(shipped_ac)==len(sockets)==10 and
+          len({route["from"] for route in shipped_ac})==10,
+          "Eight consoles, one router adapter and one commercial auxiliary supply. All ten Schuko positions populated.")
+    sums = voids["Auxiliary 5 V rated allocation A"]
+    total = sum(sums.values())
+    check("Auxiliary USB source budget",total<=12 and max(sums.values())<=2.4 and len(sums)<=10,
+          f"{total:.2f} A allocated at 5 V vs 12 A nameplate. {max(sums.values()):.2f} A highest allocation vs 2.4 A per port. Confirm actual loads.")
+    network = [route for route in routes if route["interface"]=="Ethernet"]
+    console_lan = {route["to"].split(".")[0] for route in network if route["to"].endswith(".LAN")}
+    check("Network topology",set(["PS2","PS3","PS4","PS5","PSTV"])==console_lan and len(network)==7,
+          "Five wired console drops, one router WAN uplink and one router-to-switch patch.")
+    check("PS5 HDMI remains direct",use.get("PS5.native HDMI",0)==0 and "PS5.native HDMI" in ports,
+          "Native HDMI mating position remains accessible to an external cable.")
+    routed_controls = [route for route in routes if route["id"].startswith("KEY-")]
+    check("Isolated original button looms",len(routed_controls)==8 and
+          all(route["from"].startswith("isolated_io.") for route in routed_controls),
+          "Eight conceptual isolated interfaces to original button carriers. Revision-specific electrical details are open.")
+    off_shell = [route["id"] for route in routes
+                 if any(not all(-TOL<=coord<=edge+TOL for coord,edge in zip(sample,(W,D,H)))
+                        for sample in route["samples"])]
+    check("Installed cable centerlines inside closed shell",not off_shell,
+          ", ".join(off_shell) or f"All {len(routes)} installed centerlines remain inside the shell. The intact external strip cord is separate.")
+    bent = [c["id"] for c in routes if c["bend_measured"] is not None
+            and c["bend_measured"]+.2<c["bend_target"]]
+    keepouts = [c for c in routes if c["route_review"]]
+    check("Detailed cable keep-out checks",not keepouts,
+          ", ".join(f"{c['id']} ({', '.join(c['route_review'])})" for c in keepouts) if keepouts else
+          f"{len(routes)} routed centerlines clear the shield, active cooling and protected package fields in the current model.",True)
+    check("Cable static bend allowances",not bent,
+          (f"{len(bent)} runs have preliminary bends tighter than the target. " + ", ".join(bent)
+           if bent else "All modeled fillets meet the type-specific target."),True)
+    nearby = [c for c in routes if c.get("near_other_looms")]
+    check("Cable-to-cable dressing screen",not nearby,
+          (f"{sum(len(c['near_other_looms']) for c in nearby)} sampled close-approach pairs across "
+           f"{len(nearby)} runs. The cable schedule names the pairs. Separate individual jackets "
+           "within shared grommets, clips and crossings on the prototype." if nearby else
+           "No close approaches between separately tracked jacket centerlines."),True)
+    plug_parts = [(name,entry["plug_aabb"]) for name,entry in ports.items() if entry.get("plug_aabb")]
+    plug_overlaps = [(a,b) for (a,x),(b,y) in combinations(plug_parts,2) if intersects(x,y)]
+    check("Connector body interference screen",not plug_overlaps,
+          ", ".join(f"{a}/{b}" for a,b in plug_overlaps) or
+          f"{len(plug_parts)} molded plug bodies are separated in a conservative AABB check.",True)
+    plug_obstacles = assets | {name+" adapter":package for name,package in adapters.items()}
+    plug_package_issues = []
+    for port,grip in plug_parts:
+        owner = port.split(".")[0]
+        if owner.startswith("rf"):
+            continue
+        allowed = {owner,owner+" adapter"}
+        if owner in {"Auxiliary","aux"}:
+            allowed.add("aux_supply")
+        for name,package in plug_obstacles.items():
+            if name not in allowed and intersects(grip,package):
+                plug_package_issues.append(f"{port}/{name}")
+    check("Molded plug access next to installed hardware",not plug_package_issues,
+          ", ".join(plug_package_issues) or
+          "Plug grips clear neighboring case envelopes. The mating body and internal RF terminations are intentional.",True)
+    screw_issues = []
+    for run in routes:
+        points = run["samples"]
+        jacket = run["diameter"]/2
+        extents = [(min(values)-jacket,max(values)+jacket) for values in zip(*points)]
+        for label,(lo,hi) in screw_volumes.items():
+            if any(not (a<y and b>x) for (a,b),x,y in zip(extents,lo,hi)):
+                continue
+            if any(segment_hit(a,b,(lo,hi),jacket) for a,b in zip(points,points[1:])):
+                screw_issues.append(f"{run['id']} / {label}")
+    check("Cable clearance from representative screw shanks",not screw_issues,
+          ", ".join(screw_issues) or
+          f"Sampled centerlines clear the conservative head and shank boxes of {len(screw_volumes)} placed fasteners.",True)
+    sweeps = [k for k,item in voids.items() if isinstance(item,dict) and item.get("kind")=="removal sweep"]
+    tool_envelopes = [k for k,item in voids.items() if isinstance(item,dict) and item.get("kind")=="tool access"]
+    check("Service volumes modeled",len(sweeps)==5 and len(tool_envelopes)==4,
+          f"{len(sweeps)} disconnected tray and module sweeps; {len(tool_envelopes)} representative tool positions.")
+    tool_conflicts = [(k,name) for k in tool_envelopes for name,p in assets.items()
+                      if intersects((voids[k]["center"],voids[k]["size"]),p)]
+    check("Representative driver volumes",not tool_conflicts,
+          str(tool_conflicts) if tool_conflicts else
+          "Four driver volumes clear the installed package envelopes; confirm tool length with the real screws.",True)
+
     lines = ["# Mechanical validation","","PASS means the stated modeled check passed. REVIEW identifies a procurement or physical test. "
              "Envelope checks use conservative axis-aligned boxes and explicit obstruction sets. "
              "Tray supports, housings, connectors and mating materials may contact intentionally.","",
              "| Result | Check | Finding |","|---|---|---|"]
     lines += [f"| {status} | {title} | {note} |" for status,title,note in report]
+    lines += ["","## Vent open area","",
+              "Per-grille projected geometry. Filter cells use the modeled strand pitch, which excludes real media loss, frame occlusion and pressure drop.",
+              "PS5 intake and PS3/PS4 exhaust remain separate, with removable lower connector hatches below the hot slots.","",
+              "| Opening | Gross mm² | Unfiltered geometric open mm² | With modeled filter grid mm² |",
+              "|---|---:|---:|---:|"]
+    for label,value in voids["Vent open areas"].items():
+        lines.append(f"| {label} | {value['gross_mm2']:.0f} | {value['modeled_louver_open_mm2']} | {value['projected_filter_adjusted_mm2'] or '—'} |")
     lines += ["","## Packaging studies","",
               "Minimum H × W × D for this orientation and allowances is approximately "
               + " × ".join(str(a) for a in CONFIG["min_geometry_hwd"])+" mm.","",

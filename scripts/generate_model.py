@@ -7,8 +7,11 @@ from pathlib import Path
 
 import bpy
 from mathutils import Vector
+from mathutils.geometry import delaunay_2d_cdt
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(ROOT / "scripts"))
+import integration
 CONFIG = json.loads((ROOT / "data/enclosure_config.json").read_text())
 CATALOG = json.loads((ROOT / "data/hardware_dimensions.json").read_text())
 W, D, H = CONFIG["outer_xyz"]
@@ -23,12 +26,14 @@ COLLECTIONS = {}
 ASSET_BOUNDS = {}
 SHAPES = {}
 COLLISION_PROXIES = {}
+DEVICE_GROUPS = {}
 FACES = {
     "front": (0, 0, (0, 2, 1)), "rear": (1, D, (0, 2, 1)),
     "left": (0, 0, (1, 2, 0)), "right": (1, W, (1, 2, 0)),
     "top": (1, H, (0, 1, 2)), "bottom": (0, B, (0, 1, 2)),
     "technical roof": (0, ROOF, (0, 1, 2)),
     "power division": (0, DIV, (1, 2, 0)),
+    "PS5 division": (0, DIV, (1, 2, 0)),
 }
 MODULE_COLLECTIONS = {
     "PS1": "03_PS1", "PS2": "04_PS2", "PS3": "05_PS3", "PS4": "06_PS4",
@@ -144,6 +149,68 @@ def boxes(name, elements, key, mat, radius=0):
         faces.extend(tuple(i + len(verts) for i in face) for face in BOX_FACES)
         verts.extend(box_vertices([x - y for x, y in zip(center, origin)], size))
     return bevel(mesh(name, verts, faces, key, mat, origin), radius)
+
+
+FASTENER_MESHES = {}
+
+
+def fastener(name, point, nominal, length, axis, key, sign=1):
+    """Reuse simplified screw head, shank and recess geometry by common hardware size."""
+    spec = (nominal,length)
+    original = FASTENER_MESHES.get(spec)
+    if original is None:
+        verts,faces = [],[]
+        for radius,z in ((nominal*.5,-length),(nominal*.5,0),(nominal*.79,0),
+                         (nominal*.86,nominal*.48),(nominal*.36,nominal*.48),(nominal*.31,nominal*.25)):
+            verts.extend((radius*math.cos(j*math.tau/12),radius*math.sin(j*math.tau/12),z)
+                         for j in range(12))
+        for band in range(5):
+            n = band*12
+            faces.extend((n+i,n+(i+1)%12,n+12+(i+1)%12,n+12+i) for i in range(12))
+        faces += [tuple(reversed(range(12))),tuple(range(60,72))]
+        original = mesh(name,verts,faces,key,"Steel",point)
+        FASTENER_MESHES[spec] = original.data
+    else:
+        original = bpy.data.objects.new(name,original)
+        collection(key).objects.link(original)
+        original.location = meters(point)
+    normal = [0,0,0]
+    normal[axis] = sign
+    original.rotation_mode = "QUATERNION"
+    original.rotation_quaternion = Vector(normal).to_track_quat("Z","Y")
+    original["Nominal diameter mm"] = nominal
+    original["Shank length mm"] = length
+    original["Mounting hole confidence"] = "Preliminary slot or replaceable bracket"
+    return original
+
+
+def drilled_plate(name, point, dims, holes, key, mat="Tray"):
+    """Build a flat metal part with actual circular apertures and closed edge walls."""
+    w,d,t = dims
+    vertices = [Vector(v) for v in [(-w/2,-d/2),(w/2,-d/2),(w/2,d/2),(-w/2,d/2)]]
+    edges = [(0,1),(1,2),(2,3),(3,0)]
+    for x,y,r in holes:
+        start = len(vertices)
+        vertices.extend(Vector((x+r*math.cos(j*math.tau/12),y+r*math.sin(j*math.tau/12))) for j in range(12))
+        edges.extend((start+j,start+(j+1)%12) for j in range(12))
+    points,_,triangles,*_ = delaunay_2d_cdt(vertices,edges,[],0,1e-5,False)
+    tris = [tri for tri in triangles if not any(
+        ((sum(points[i].x for i in tri)/3-x)**2+(sum(points[i].y for i in tri)/3-y)**2)<r*r
+        for x,y,r in holes)]
+    directional = {}
+    for tri in tris:
+        for i,j in zip(tri,tri[1:]+tri[:1]):
+            if (j,i) in directional:
+                del directional[j,i]
+            else:
+                directional[i,j] = True
+    n = len(points)
+    verts = [(p.x,p.y,z) for z in (-t/2,t/2) for p in points]
+    faces = [list(reversed(tri)) for tri in tris]+[[i+n for i in tri] for tri in tris]
+    faces.extend((j,i,i+n,j+n) for i,j in directional)
+    part = bevel(mesh(name,verts,faces,key,mat,point),.25)
+    part["Hole diameters mm"] = [round(r*2,2) for _,_,r in holes]
+    return part
 
 
 def oriented(u, v, t, axes):
@@ -287,6 +354,13 @@ def grille(name, face, rect, key, pitch=9, filtered=False, vertical=False, inset
         for v in range(math.ceil(c+pitch), math.floor(d), pitch):
             ribs.append((surface(face,(a+b)/2,v,inset), oriented(b-a,2.1,3.8,axes)))
     if ribs:
+        across = b-a if vertical else d-c
+        opaque = sum(size[FACES[face][2][0 if vertical else 1]] for _,size in ribs)
+        clear_ratio = max(0,1-opaque/across)
+        SHAPES.setdefault("Vent open areas",{})[name] = {
+            "gross_mm2": (b-a)*(d-c), "modeled_louver_open_mm2": round((b-a)*(d-c)*clear_ratio),
+            "projected_filter_adjusted_mm2": round((b-a)*(d-c)*clear_ratio*((4-.45)/4)**2) if filtered else None,
+        }
         boxes(name + " · punched louver grille", ribs, key, "Vent", .55)
     if filtered:
         filter_depth = inset + 4
@@ -302,7 +376,8 @@ def grille(name, face, rect, key, pitch=9, filtered=False, vertical=False, inset
 def screws(side, points, key):
     axis = FACES[side][2][-1]
     for i,(u,v) in enumerate(points,1):
-        disk(f"{side} captive screw {i}", surface(side,u,v,.58), 5, 1.1, axis, key, "Steel", 12)
+        sign = 1 if FACES[side][0] else -1
+        fastener(f"{side} captive M4 × 8 screw {i}",surface(side,u,v,1.98),4,8,axis,key,sign)
 
 
 def extrusion(name, center, axis, length):
@@ -371,14 +446,17 @@ def shell():
     front_rf = (22,188,148,535+DZ)
     front_vents = [(211+DX,end-22,z,z+20) for z in (163,200,263,301,338,465,497)]
     ps4_rf = (212+DX,267+DX,519,547+DZ)
+    legacy_rf = [(237+DX,328+DX,179,196),(237+DX,328+DX,225,241)]
     controls = (217+DX,397+DX,371,455)
     usb_bay = (228+DX,380+DX,76,108)
     power_hatch = (26,176,32,118)
     sheet("Front fascia sheet with windows", "front", (4,end,B,H-4),
-          [front_rf, ps4_rf, controls, usb_bay, power_hatch, *front_vents], front, inset=3.55)
+          [front_rf, ps4_rf, controls, usb_bay, power_hatch, *front_vents, *legacy_rf], front, inset=3.55)
     door = group+"Front RF and handheld service door"
     plate_box("Removable front polymer cassette door", "front", front_rf, 4, 2, door, "ABS", .75)
     plate_box("PS4 front RF insert · unbacked ABS", "front", ps4_rf, 4, 2, front, "ABS", .5)
+    for i,r in enumerate(legacy_rf,1):
+        plate_box(f"PS{i} controller RF window · ABS", "front", r, 4, 2, front, "ABS", .5)
     for r in front_vents:
         grille("Right make-up air", "front", r, front, pitch=9, inset=7)
     for i,z in enumerate(range(151,int(H)-35,19),1):
@@ -395,19 +473,23 @@ def shell():
 
     ps5_exhaust = (43,160,262,537+DZ)
     ps5_io = (44,160,163,254)
-    ps4_exhaust = (213+DX,264+DX,280,530+DZ)
-    ps3_exhaust = (285+DX,369+DX,276,539+DZ)
+    ps4_exhaust = (213+DX,264+DX,344,530+DZ)
+    ps3_exhaust = (285+DX,369+DX,337,539+DZ)
+    service_rear = (204+DX,379+DX,246,331)
     tech_vent = (142,181,35,111)
     aux_vent = (193+DX,251+DX,37,106)
     io_cut = (264+DX,385+DX,47,123)
     cord_cut = (46,127,39,69)
     legacy_vent = (215+DX,362+DX,150,233)
     sheet("Rear removable bulkhead", "rear", (4,end,B,H-4),
-          [ps5_exhaust,ps5_io,ps4_exhaust,ps3_exhaust,tech_vent,aux_vent,io_cut,cord_cut,legacy_vent], rear)
+          [ps5_exhaust,ps5_io,ps4_exhaust,ps3_exhaust,service_rear,tech_vent,aux_vent,io_cut,cord_cut,legacy_vent], rear)
     for label, rect, pitch in [("PS5 straight exhaust", ps5_exhaust, 10), ("PS4 exhaust", ps4_exhaust, 8),
                                ("PS3 exhaust", ps3_exhaust, 8), ("Power bay outlet", tech_vent, 9),
                                ("Low-voltage outlet", aux_vent, 9), ("Legacy outlet",legacy_vent,11)]:
         grille(label, "rear", rect, rear, pitch=pitch, vertical=label=="Legacy outlet")
+    plate_box("Removable PS3 and PS4 connector hatch", "rear", (204+DX,379+DX,246,331), 1.05, 2,
+              group+"Rear connector hatch", "Rib", .65)
+    screws("rear",[(211+DX,255),(371+DX,255),(211+DX,322),(371+DX,322)],group+"Rear connector hatch")
     p5plate = (43,161,162,255)
     sheet("PS5 open connector tunnel trim", "rear", p5plate, [(53,151,170,237)], rear, mat="Rib")
     ext_y = D+.20
@@ -430,6 +512,16 @@ def shell():
     grille("PS3 and PS4 top make-up opening", "top", top_vent, roof, pitch=10, filtered=True)
     plate_box("PS5 upper ABS window", "top", top_rf, 1, 2, roof, "ABS", .5)
     SHAPES["PS5 RF panel openings"] = {"upper": top_rf, "front": front_rf}
+    SHAPES["Other RF panel openings"] = {
+        "PS4 front strip": [ps4_rf, (0,2)],
+        "PS3 upper outer radiator": [right_rf, (1,2)],
+        "Router internal RF region": [router_rf, (1,2)],
+        "PS1 adapter edge antenna": [legacy_rf[0], (0,2)],
+        "PS2 adapter edge antenna": [legacy_rf[1], (0,2)],
+        "PSP original Wi-Fi edge": [front_rf, (0,2)],
+        "Vita shoulder Wi-Fi antenna": [front_rf, (0,2)],
+        "PS TV antenna reserve": [front_rf, (0,2)],
+    }
     for z in (20, 33, 190, 202):
         plate_box("Top pressed bead", "top", (14,W-14,z,z+2), .6, 1.2, roof, "Rib", .4)
     sheet("Bottom plate", "bottom", (0,W,0,D), [], base)
@@ -482,7 +574,7 @@ def front_electronics(rect, usb):
 
     a,b,c,d = usb
     bay = "14_USB/Front port plate"
-    plate_box("Recessed USB compartment",face,usb,13,3,bay,"Black",1.2)
+    sheet("Recessed USB compartment",face,usb,[(a+t-7,a+t+7,c+11,c+19) for t in (22,48,74,105,132)],bay,"Black",inset=13)
     for i,u in enumerate([a+22,a+48,a+74],1):
         port(f"Front USB A {i}",face,u,c+15,14,6,bay,inset=10)
     port("Optional PS5 USB C extension",face,a+105,c+15,10,4,bay,inset=10)
@@ -616,12 +708,7 @@ def ps5():
     inside(name,"PS5 internal PSU ventilation channel",(-.30,.359,-.24),(.31,.185,.049),key,"Vent",.65)
     if "digital" not in collection(key)["Revision"].lower() and "as shipped" not in collection(key)["Revision"]:
         optical_drive(name,(.32,-.22,-.28),(.23,.48,.28),key)
-    # Native connectors sit at the inside face of the un-switched rear service aperture.
     io_base = bottom + 32
-    for i,(label,w,h) in enumerate([("AC",20,10),("HDMI 2.1",14,5),("LAN",16,13),("USB 3",14,6)]):
-        pos_z = io_base + i*13
-        box("PS5 native "+label+" shell",(x+1,rear-.5,pos_z),(w,2.8,h),key,"Steel",.55)
-        box("PS5 native "+label+" opening",(x+1,rear+1,pos_z),(w-2,.65,h-1.6),key,"Black",.35)
     box("PS5 original button board allowance",(x+wx*.22,front+4,bottom+69),(20,5,33),key,"PCB",.6)
     for y0 in (front+20,rear-19):
         for x0 in (x-wx*.32,x+wx*.32):
@@ -672,8 +759,6 @@ def big_console(name):
     optical_drive(name,(.32,-.235,-.19),(.30,.39,.39),key)
     inside(name,name+" original power button board",(.30,-.46,-.24),(.44,.050,.15),key,"PCB",.5)
     inside(name,name+" rear connector access strip",(.17,.48,-.27),(.48,.047,.31),key,"Black",.6)
-    for i,pname in enumerate(["HDMI","Ethernet","AC"]):
-        box(name+" "+pname+" native plug face",(x+.15*w,rear-1,bottom+28+17*i),(15,2,8),key,"Steel",.4)
     if is_ps3:
         inside(name,"PS3 optical logic retention envelope",(.355,-.22,-.39),(.19,.21,.08),key,"PCB blue",.55)
     tray = key+"/Upright removable sled"
@@ -695,10 +780,13 @@ def board(name, width, depth, components, key):
     x,y,z = center
     bottom = z-h/2
     zpcb = bottom+7
-    box(name+" removable aluminum board tray",(x,y,bottom-1.5),(w+7,d+8,2),key,"Tray",.6)
-    for u,v in product((x-width/2+8,x+width/2-8),(y-depth/2+10,y+depth/2-10)):
-        disk(name+" insulating standoff",(u,v,bottom+2.6),7,8,2,key,"ABS",14)
-        disk(name+" provisional fastener",(u,v,zpcb+1.6),4.4,2,2,key,"Steel",12)
+    pins = list(product((-width/2+8,width/2-8),(-depth/2+10,depth/2-10)))
+    drilled_plate(name+" drilled aluminum tray",(x,y,bottom-1.5),(w+7,d+8,2),
+                  [(u,v,1.7) for u,v in pins],key)
+    for u,v in pins:
+        ring(name+" nylon shoulder standoff",(x+u,y+v,bottom+2.55),7,3.2,7.8,2,key,"ABS")
+        ring(name+" insulating PCB washer",(x+u,y+v,zpcb+1.2),6,3.1,.65,2,key,"ABS")
+        fastener(name+" provisional M3 × 6 PCB screw",(x+u,y+v,zpcb+1.7),3,6,2,key)
     box(name+" simplified motherboard",(x,y,zpcb),(width,depth,1.8),key,"PCB",1)
     for label,dx,dy,sx,sy,sz,mat in components:
         box(name+" "+label,(x+dx,y+dy,zpcb+1+sz/2),(sx,sy,sz),key,mat,.55)
@@ -719,7 +807,7 @@ def legacy():
         ("shielded original supply allowance",-31,75,63,52,19,"Frame"),
         ("optional ODE and microSD slot",28,-62,43,44,7,"PCB blue"),
         ("controller and card board",0,-103,102,12,12,"Black"),
-        ("BlueRetro adapter reserve",-46,-46,35,30,13,"ABS"),
+
         ("AV Multi and power access",32,99,51,13,9,"Steel"),
     ],key)
     key = MODULE_COLLECTIONS["PS2"]
@@ -728,7 +816,7 @@ def legacy():
         ("original heat spreader",20,1,58,65,6,"Fin"),
         ("fan plenum",-32,28,44,55,10,"Frame"),
         ("controller card assembly",7,-94,112,14,13,"Black"),
-        ("BlueRetro adapter and storage reserve",-37,-49,48,38,10,"PCB blue"),
+
         ("AV and network jack envelope",8,96,115,13,13,"Steel"),
         ("internal LV power input",49,35,21,29,6,"Black"),
     ],key)
@@ -767,7 +855,7 @@ def void(name, center, size, kind, blockers=()):
     obj["Clearance XYZ mm"] = size
     obj["Check against"] = ",".join(blockers)
     obj["Classification"] = "Preliminary designed clearance volume"
-    SHAPES[name] = {"center": center, "size": size, "kind": kind, "blockers": blockers}
+    SHAPES[name] = {"center": tuple(center), "size": tuple(size), "kind": kind, "blockers": blockers}
     return obj
 
 
@@ -787,9 +875,9 @@ def antennas():
         ("PSP original Wi-Fi edge",(51,32,309),(19,3,12), "PSP", (51,16,309),(25,32,18)),
         ("Vita shoulder Wi-Fi antenna",(56,32,511),(20,2,9), "Vita", (56,16,511),(24,32,16)),
         ("PS TV antenna reserve",(163,30,424),(25,3,8), "PSTV", (163,15,424),(29,30,16)),
-        ("Router internal RF region",(363+DX,326+DY,60),(4,24,9), "router", ((368+DX+W)/2,326+DY,60),(W-368-DX,35,17)),
-        ("PS1 adapter edge antenna",(358+DX,141,175),(16,7,3), "PS1", (385+DX,141,176),(38,19,12)),
-        ("PS2 adapter edge antenna",(355+DX,145,223),(16,7,3), "PS2", (383+DX,145,223),(37,19,12))
+        ("Router internal RF region",(355+DX,392+DY,67),(4,19,7), "router", ((355+DX+W)/2,392+DY,67),(W-355-DX,24,12)),
+        ("PS1 adapter edge antenna",(303+DX,29,186),(16,3,7), "PS1", (303+DX,15,187),(22,30,12)),
+        ("PS2 adapter edge antenna",(301+DX,29,234),(16,3,7), "PS2", (301+DX,15,233),(22,30,12))
     ]
     for label,c,dim,parent,clear_c,clear_size in parts:
         key = group+parent
@@ -801,23 +889,29 @@ def antennas():
 def cooling():
     key = "16_Cooling/"
     zhi = H-22
-    # Fixed continuous barrier between the Sony cooling systems.
-    box("Sealed PS5 divider · removable sheet",(DIV,(D+16)/2,(ROOF+zhi)/2),
-        (2,D-24,zhi-ROOF),key+"Thermal partitions","Tray",.45,proxy=True)
     tech_key = key+"Thermal partitions"
     grommet_key = key+"Cable passage frames"
     roof_rect = (8.5,W-8.5,10.5,D-10.5)
     roof_passages = [
-        ("PS5 cord and button harness",(141,172,D-81,D-43)),
-        ("Right front control and USB",(366+DX,395+DX,38,64)),
-        ("Rear signal and power looms",(353+DX,391+DX,D-62,D-25)),
+        ("PS5 cord and button harness",(140,174,D-86,D-39)),
+        ("PS5 chamber forward low-voltage loom",(147,181,52,84)),
+        ("Right front control and USB",(359+DX,402+DX,37,83)),
+        ("Rear signal and power looms",(352+DX,403+DX,D-72,D-23)),
     ]
     divider_rect = (9,D-9,B,ROOF)
-    divider_passages = [("Enclosed adapter pigtails",(99,129,74,99))]
+    divider_passages = [("Enclosed adapter pigtails",(99,129,74,99)),
+                        ("Forward detachable low-voltage tunnel",(54,87,113,139)),
+                        ("Rear segregated cord chase",(D-64,D-22,105,139))]
     for label,face,rect,passages in [
         ("Technical bay roof / thermal divider","technical roof",roof_rect,roof_passages),
         ("Power and low-voltage partition","power division",divider_rect,divider_passages),
+        ("Sealed PS5 divider · removable sheet","PS5 division",(20,D-4,ROOF,zhi),
+         [("PS5 rear Ethernet clearance gland",(D-58,D-27,209,249))]),
     ]:
+        SHAPES.setdefault("Route partitions",{})[face] = {
+            "bounds": rect, "openings": [item[1] for item in passages],
+            "plane": FACES[face][1], "axes": FACES[face][2],
+        }
         body = sheet(label,face,rect,[hole for _,hole in passages],tech_key,"Tray",inset=0)
         a,b,c,d = rect
         axes = FACES[face][2]
@@ -832,8 +926,8 @@ def cooling():
         box("PS5 divider closed-cell perimeter seal",(DIV,D/2,z),(6,D-26,3.8),
             key+"Thermal partitions","Gasket",.35)
     # The hot sides are shaped as short, straight perimeter collars.
-    for name,limits in [("PS5",(43,160,262,537+DZ)),("PS4",(204+DX,271+DX,275,533+DZ)),
-                        ("PS3",(280+DX,374+DX,270,542+DZ))]:
+    for name,limits in [("PS5",(43,160,262,537+DZ)),("PS4",(204+DX,271+DX,344,533+DZ)),
+                        ("PS3",(280+DX,374+DX,337,542+DZ))]:
         (x,y,z),(w,d,h) = ASSET_BOUNDS[name]
         rear = y+d/2
         left,right,lo,hi = limits
@@ -843,6 +937,10 @@ def cooling():
         for v in (lo,hi):
             box(name+" rear collar crosspiece",((left+right)/2,(rear+D-4)/2,v),
                 (right-left,D-4-rear,2),key+"Straight exhaust collars","Frame",.6)
+    box("PS4 rear cool connector vestibule roof",(238+DX,D-39,342),(69,68,2),
+        key+"Straight exhaust collars","Frame",.45)
+    box("PS3 rear cool connector vestibule roof",(326+DX,D-39,335),(94,68,2),
+        key+"Straight exhaust collars","Frame",.45)
     box("PS5 isolated I-O tunnel upper wall",(102,(ASSET_BOUNDS["PS5"][0][1]+130+D-5)/2,256),
         (116,D-5-(ASSET_BOUNDS["PS5"][0][1]+130),2),key+"Straight exhaust collars","Frame",.5)
     fanref = CATALOG["auxiliary"]["aux_fan"]["xyz"]
@@ -882,34 +980,35 @@ def auxiliary_assets():
         disk(f"Schuko socket {i:02} recess",(xx,yy,top-2),31,1,2,key,"Black",24)
         for t in (1,-1):
             disk(f"Socket {i:02} pin aperture",(xx+6.7*t,yy+6.7*t,top-1.4),4.8,1,2,key,"Vent",14)
-        if i not in (2,4,6,9):
-            zz = top+CATALOG["auxiliary"]["plug"]["xyz"][2]/2
-            size = CATALOG["auxiliary"]["plug"]["xyz"]
-            box(f"Occupied Schuko cord plug {i:02}",(xx,yy,zz),size,key,"Rib",3.9)
-            cable(f"Factory cord tail {i:02}",
-                  [(xx,yy+18,top+15),(xx,yy+31,top+15),
-                   (xx+(14 if i>5 else -14),yy+35,top+13)],2.3,key,"Black")
-            plugs.append({"outlet": i,"center": (xx,yy,zz),"size": size})
+        size = CATALOG["auxiliary"]["plug"]["xyz"]
+        zz = top+size[2]/2
+        box(f"Schuko {i:02} · right-angle factory cord plug",(xx,yy,zz),size,key,"Rib",3.9)
+        for rib in range(3):
+            y_boot = yy+(19+rib*2)*(1 if yy<D-110 else -1)
+            box(f"Schuko {i:02} · molded relief rib {rib+1}",(xx,y_boot,zz-4),
+                (12-rib,2,9-rib),key,"Black",.8)
+        plugs.append({"outlet": i,"center": (xx,yy,zz),"size": size})
     for i,xx in enumerate((x-24,x+24),1):
         box(f"Strip original group switch {i}",(xx,y-d/2+13,top-1),(22,18,4),key,"Rail blue",1.3)
     box("Power strip pull-out base / insulated restraint plate",(x,y,bottom-2),(w+5,d+1,3),key,"Tray",.8)
     for yy in (y-127,y+114):
         for xx in (x-w/2-2,x+w/2+2):
             box("Strip mounting tab",(xx,yy,bottom+1),(9,17,4),key,"Frame",.4)
-    adapter_size = CATALOG["auxiliary"]["inline_adapter"]["xyz"]
     adapter_pockets = [
-        ("PS2",85,48), ("PSP",177,48), ("Vita",278,48), ("PS TV",363,48),
-        ("Router",129,102), ("Auxiliary logic",308,102),
+        ("PS2",76,47,(34,76,31)), ("PSP",155,47,(32,68,29)), ("Vita",287,47,(34,65,28)),
+        ("PSTV",151,99,(34,63,29)), ("Router",260,100,(34,74,29)),
     ]
     SHAPES["Inline adapter bodies"] = {}
-    for load,yy,zz in adapter_pockets:
-        pos = (160,yy,zz)
+    for load,yy,zz,adapter_size in adapter_pockets:
+        pos = (161,yy,zz)
         group = key+"/Inline adapter carriers"
+        aw,ad,ah = adapter_size
         box(load+" original enclosed inline adapter allowance",pos,adapter_size,group,"Black",2)
-        box(load+" reusable adapter strap",(pos[0],yy,zz+18),(adapter_size[0]+1,8,2),group,"Rail blue",.4)
-        if zz>80:
-            box(load+" upper adapter shelf",(pos[0],yy,zz-17),(adapter_size[0]+2,adapter_size[1]+4,2),
-                group,"Tray",.45)
+        box(load+" reusable adapter strap",(pos[0],yy,zz+ah/2+1),(aw+1,8,2),group,"Rail blue",.4)
+        box(load+" slotted adapter shelf",(pos[0],yy,zz-ah/2-1),(aw+2,ad+4,2),
+            group,"Tray",.45)
+        for dy in (-ad*.34,ad*.34):
+            disk(load+" shelf retaining M3",(177,yy+dy,zz-ah/2),5.5,2,2,group,"Steel",12)
         SHAPES["Inline adapter bodies"][load] = (pos,adapter_size)
     cable("Power strip intact factory mains lead",
           [(x,y+d/2-3,56),(x-2,y+d/2+8,54),(x-7,D+1,53),(x-10,D+49,51),
@@ -940,6 +1039,9 @@ def auxiliary_assets():
         ("router","Router / four LAN + uplink","13_Networking","ROUTER",5),
         ("usb_switch","USB one host sharing switch","14_USB","USB SELECT",5),
         ("vita_host","Optional Vita USB video host","12_Video_Distribution/Optional Vita host","VITA USB HOST",3),
+        ("network_switch","Five-port wired LAN expansion","13_Networking","WIRED LAN EXPANSION",5),
+        ("aux_supply","Commercial 10-port auxiliary USB supply","11_Power_Distribution/Inline adapter carriers","5V AUXILIARY SUPPLY",10),
+        ("permanent_storage","Reserved dedicated PS2 USB storage","14_USB/Permanent storage","PS2 STORAGE",1),
         ("esp32","ESP32 development board","15_ESP32_Control","ESP32",2),
         ("isolated_io","Isolated power-button interface","15_ESP32_Control","ISOLATED I/O",5),
         ("fan_control","Fan and temperature terminals","15_ESP32_Control","FANS / SENSORS",4),
@@ -947,6 +1049,7 @@ def auxiliary_assets():
     for asset,label,group,mark,count in devices:
         (x,y,z),(w,d,h) = ASSET_BOUNDS[asset]
         board = group == "15_ESP32_Control"
+        DEVICE_GROUPS[asset] = group
         box(label,(x,y,z),(w,d,h),"12_Video_Distribution" if asset=="video_adapters" else group,
             "PCB blue" if board else "Rib", .75 if board else 2.2)
         if board:
@@ -957,50 +1060,150 @@ def auxiliary_assets():
             for i in range(4):
                 box(label+" molded top vent",(x+w*.31,y-(i-1.5)*5,z+h/2+.1),(12,1.3,.4),group,"Vent",.17)
         text(label+" ID",mark,(x-w/2+7,y-4,z+h/2+.25),5.5,group)
-        for i in range(count):
-            u = x + w*((i+1)/(count+1)-.5)
-            box(label+f" terminal {i+1}",(u,y+d/2-.5,z+h*.11),(min(12,w/(count+1)-1),3,min(7,h*.46)),
-                group,"Gold" if board else "Steel",.48)
-        if asset in {"router","usb_switch","hdmi_switch","upscaler","analog_switch"}:
-            depth = {"router":31,"usb_switch":18,"hdmi_switch":43,"upscaler":50,"analog_switch":31}[asset]
-            void(label+" plug pocket",(x,y+d/2+depth/2,z+.5),(w-14,depth,h-5),
-                 "connector",blockers=[a for a,*_ in devices if a!=asset])
+        if not board:
+            for yy in (y-d*.31,y+d*.31):
+                box(label+" slotted saddle strap",(x,yy,z+h/2+1),(w+3,4,2),group,"Tray",.55)
+                for xx in (x-w/2-1,x+w/2+1):
+                    disk(label+" saddle M3 head",(xx,yy,z-h/2+1),5.4,1.9,2,group,"Steel",12)
 
 
-def harnesses():
-    key = "18_Cables/"
-    # Curves represent representative detachable harness runs; install routing is revision dependent.
-    rear = ASSET_BOUNDS["PS5"][0][1] + ASSET_BOUNDS["PS5"][1][1]/2
-    cable("PS5 original AC cord representative service route",[(103,rear+2,187),(109,D-63,185),
-          (145,D-62,168),(156,D-60,ROOF),(157,D-63,ROOF-13),(139,D-67,116),(116,D-80,102)],
-          2.8,key+"Power","Black")
-    cable("Shared HDMI to replaceable rear plate",[(268+DX,287,100),(250+DX,318,102),
-          (261+DX,D-62,105),(282+DX,D-22,97),(282+DX,D-4,91)],2.35,key+"Video","Black")
-    cable("Router Ethernet uplink jumper",[(322+DX,390+DY,55),(324+DX,D-25,68),
-          (317+DX,D-19,87),(316+DX,D-4,91)],2.2,key+"Network","Rail blue")
-    cable("Analog selector to shared upscaler",[(238+DX,93,105),(221+DX,104,108),
-          (218+DX,119,108),(231+DX,133,106)],2.1,key+"Video","Rib")
-    cable("Upscaler HDMI to shared selector",[(270+DX,195,103),(251+DX,213,101),
-          (250+DX,231,103),(268+DX,241,104)],2.05,key+"Video","Rail blue")
-    cable("Recessed front USB harness",[(297+DX,14,92),(299+DX,26,81),(312+DX,27,64),
-          (313+DX,40,52),(313+DX,63,51)],2.3,key+"USB","Frame")
-    cable("Detachable ESP32 display harness",[(342+DX,14,404),(377+DX,44,393),(382+DX,51,282),
-          (381+DX,53,132),(377+DX,64,62),(343+DX,96,44),(256+DX,121,42)],1.65,key+"Control","Rail blue")
-    cable("PS5 retained coax allowance",[(131,93,497),(141,103,483),(144,95,442),
-          (139,90,423),(131,100,402)],.92,key+"Control","Gold")
-    cable("PS4 temperature lead allowance",[(245+DX,225+DY,318),(245+DX,186,308),
-          (265+DX,96,305),(271+DX,59,255),(272+DX,52,124),(299+DX,109,48)],1.3,key+"Control","Rail blue")
-    cable("PS3 rear HDMI, service loop allowance",[(336+DX,360+DY,290),(336+DX,394+DY,289),
-          (358+DX,405+DY,254),(372+DX,400+DY,201),(373+DX,395+DY,122),
-          (373+DX,359+DY,102),(340+DX,296,104),(335+DX,285,103)],2.2,key+"Video","Rib")
-    for z in (164,242,320,398):
-        box("Low-voltage removable cable saddle",(382+DX,54,z),(11,12,8),key+"Control","Gasket",.6)
-    void("Front control wiring channel",(383+DX,49,270),(18,26,292),"cable",blockers=["PS3","PS4","PS2"])
-    void("Rear right low-voltage riser",(373+DX,D-47,181),(19,35,131),"cable",blockers=["PS3","PS4","PS2"])
-    void("Rear shared HDMI and Ethernet plug access",(304+DX,D-26,98),(85,48,31),"connector",
-         blockers=["router","hdmi_switch","video_adapters"])
-    void("Closed-bay AC/low-voltage feed-through layout reserve",(DIV,112,86),(13,24,16),"cable",
-         blockers=["strip","analog_switch","esp32"])
+def mounting_details():
+    supports = "02_Structural_Frame/Tray guides and fasteners"
+    shell_key = "01_Enclosure/"
+    for x,y,z in product((24,W-24),(29,D-29),(B+23,H-23)):
+        key = "02_Structural_Frame/Fasteners"
+        sign = 1 if x<W/2 else -1
+        box("2020 corner angle return",(x+sign*5,y,z),(14,20,3),key,"Tray",.55)
+        box("2020 corner angle web",(x,y,z+6),(3,20,14),key,"Tray",.55)
+        box("Profile groove M5 nut",(x+sign*6,y,z-3),(10,8,4),key,"Steel",.45)
+        fastener("Corner M5 × 8 cap screw",(x+sign*6,y,z+1.5),5,8,2,key)
+    for side in ("left","right","rear","top"):
+        parent = {"left":"Left service skin","right":"Right service skin",
+                  "rear":"Rear panels","top":"Top cover"}[side]
+        key = shell_key+parent
+        axis = FACES[side][2][-1]
+        sign = 1 if side in ("right","rear","top") else -1
+        uv = [(22,125),(D-22,125),(22,H-37),(D-22,H-37)] if side in ("left","right") else (
+            [(36,31),(W-36,31),(36,H-28),(W-36,H-28)] if side=="rear" else
+            [(29,32),(W-29,32),(29,D-34),(W-29,D-34)])
+        for u,v in uv:
+            plate_box(side+" panel retention tab",side,(u-8,u+8,v-7,v+7),6,3,key,"Tray",.7)
+            plate_box(side+" panel captive threaded insert",side,(u-3.1,u+3.1,v-3.1,v+3.1),4.2,3,key,"Steel",.6)
+            fastener(side+" panel M4 × 8 retained screw",surface(side,u,v,1.95),4,8,axis,key,sign)
+    for x,y in product((30,W-30),(33,D-33)):
+        ring("Rubber foot counterbore insert",(x,y,B-2),12,5.4,4,2,shell_key+"Bottom and feet","Steel")
+        fastener("Foot M5 × 10 fastener",(x,y,B+2.1),5,10,2,shell_key+"Bottom and feet")
+    for x in (245+DX,363+DX):
+        key = shell_key+"USB flap"
+        box("USB flap spring catch",(x,7,106),(9,9,3),key,"Tray",.6)
+        disk("USB flap stainless hinge pin",(x,4,78),2.6,18,0,key,"Steel")
+    for z in (89,105):
+        key = shell_key+"Power access hatch"
+        box("Power hatch hinge leaf",(30,6,z),(11,4,11),key,"Tray",.6)
+        disk("Power hatch hinge pin",(28,5,z),2.8,12,2,key,"Steel")
+    for key,face,positions in [
+        ("Left service skin","left",[(81,156),(269,156),(81,521),(269,521)]),
+        ("Right service skin","right",[(56,268),(325,268),(56,510),(325,510)]),
+        ("Front RF and handheld service door","front",[(30,149),(180,149),(30,530),(180,530)]),
+    ]:
+        for u,v in positions:
+            plate_box("Replaceable panel insert or filter retaining clip",face,
+                (u-4,u+4,v-4,v+4),6.5,2,shell_key+key,"ABS",.55)
+    for name in ("PS1","PS2"):
+        (x,y,z),(w,d,h) = ASSET_BOUNDS[name]
+        bottom = z-h/2
+        for xx in (x-w/2-7,x+w/2+6):
+            drilled_plate(name+" fixed shelf guide",(xx,y,bottom-5.8),(15,d-12,3),
+                          [(0,-d*.34,2.2),(0,d*.34,2.2)],supports)
+            box(name+" guide capture lip",(xx,y,bottom-3),(3,d-12,6),supports,"Frame",.44)
+        for yy in (y-d/2+12,y+d/2-14):
+            box(name+" tray rail support toward divider",(198+DX,yy,bottom-9),
+                (26,19,4),supports,"Tray",.55)
+            box(name+" tray rail support toward side skin",(387+DX,yy,bottom-9),
+                (28,19,4),supports,"Tray",.55)
+            fastener(name+" M4 tray release screw",(x+w/2-2,yy,bottom+3.5),4,8,2,
+                     MODULE_COLLECTIONS[name])
+    for name in ("PS3","PS4"):
+        (x,y,z),(w,d,h) = ASSET_BOUNDS[name]
+        bottom = z-h/2
+        for yy in (y-d*.37,y+d*.37):
+            toe = w/2+4
+            drilled_plate(name+" sled tool-released capture angle",(x,yy,bottom-9),
+                          (w+16,31,3),[(toe,-8,2.2),(toe,8,2.2)],supports)
+            box(name+" bonded bearing pad",(x,yy,bottom-7),(w-5,15,2),supports,"Gasket",.35)
+            fastener(name+" M4 × 10 sled retention",(x+toe,yy+8,bottom-5.8),4,10,2,
+                     MODULE_COLLECTIONS[name]+"/Upright removable sled")
+        box(name+" anti-tip upper release shoe",(x-w/2-3,y+22,z+h/2-4),
+            (5,20,13),MODULE_COLLECTIONS[name],"ABS",.5)
+    for yy in (133,347):
+        pads = [(x-110,0,2.2) for x in (43,165)]
+        drilled_plate("PS5 cradle floor cross support",(110,yy,147),(149,23,3),pads,supports)
+        for x in (66,145):
+            box("PS5 cradle padded support toe",(x,yy,151),(17,19,5),supports,"Gasket",.7)
+        for x in (43,165):
+            fastener("PS5 cradle M4 × 10 latch screw",(x,yy,149.5),4,10,2,
+                     MODULE_COLLECTIONS["PS5"]+"/Side-load cradle")
+    for name in ("PSP","Vita","PSTV"):
+        (x,y,z),(w,d,h) = ASSET_BOUNDS[name]
+        key = MODULE_COLLECTIONS[name]
+        for zz in (z-h/2+6,z+h/2-6):
+            box(name+" polymer cassette keeper",(x,y+d/2+1,zz),(w-7,5,4),key,"ABS",.5)
+            fastener(name+" cassette retaining M3 × 6",(x-w/2+11,y+d/2+1,zz),3,6,1,key,-1)
+    for i,(y,z) in enumerate(CONFIG["fans_yz"],1):
+        for yy,zz in product((y-52.5,y+52.5),(z-52.5,z+52.5)):
+            ring(f"Fan {i} isolation washer",(W-11,yy,zz),8,4.4,2,0,
+                 "16_Cooling/Auxiliary fans","Gasket")
+        box(f"Fan {i} slide-latch retainer",(W-15,y+63,z),(6,9,22),
+            "16_Cooling/Auxiliary fans","Tray",.65)
+    management = "18_Cables/Clips, channels and straps"
+    keepouts = SHAPES["Detailed cable routes"]
+    for (x,y,a,b) in [(391,57,152,515),(394,D-41,143,332),(173,76,151,511)]:
+        for d in (-8,8):
+            box("Open cable channel side lip",(x+d,y,(a+b)/2),(2,3,b-a),management,"Frame",.45)
+        for nominal_z in range(a+18,b-10,46):
+            segments = [(p,q,route["diameter"]/2) for route in keepouts
+                        for p,q in zip(route["samples"],route["samples"][1:])
+                        if abs(p[0]-x)<20 and abs(p[1]-y)<15 and abs(p[2]-nominal_z)<30]
+            def clear_anchor(xx,zz):
+                volume = ((xx-2.58,y-7,zz-2.58),(xx+2.58,y+.5,zz+2.58))
+                return not any(integration.clearance.segment_hit(p,q,volume,r)
+                               for p,q,r in segments)
+            xx,z = next(((x+dx,nominal_z+dz) for dz in (0,-5,5,-10,10,-15,15,-19,19) for dx in (9,-9)
+                         if clear_anchor(x+dx,nominal_z+dz)),(x+9,nominal_z))
+            box("Detachable loom clamp bridge",(x,y-4,z),(20,2.8,7),management,"ABS",.6)
+            fastener("Retaining M3 × 6 cable-clamp screw",(xx,y-5.5,z),3,6,1,management,-1)
+    for y in (90,191,280,410):
+        box("Power loom insulated cable support",(140,y,125),(12,14,3),
+            "11_Power_Distribution/Inline adapter carriers","Gasket",.55)
+    for name,center,size in [
+        ("PS5 sideways lift sweep",(13,246,350),(282,270,391)),
+        ("PS3 withdrawal sweep",(426,251,395),(270,304,298)),
+        ("PS4 withdrawal sweep after PS3",(369,251,398.5),(301,302,276)),
+        ("Power strip cassette pull after cord release",(-10,235,65),(310,423,97)),
+        ("Portable cassette forward withdrawal",(98,7,348),(178,95,393)),
+    ]:
+        void(name,center,size,"removal sweep")
+    for name,p in [
+        ("M4 PS5 cradle driver access",(43,347,172)),("M4 PS3 sled driver access",(363,366,266)),
+        ("M4 PS4 sled driver access",(262,366,282)),("M3 lower accessory deck driver access",(209,239,55)),
+    ]:
+        void(name,p,(8,8,40),"tool access")
+
+
+def technical_guides():
+    for label in ("PS5 left fan intake","PS5 right fan intake"):
+        item = SHAPES[label]
+        center,size = item["center"],item["size"]
+        verts = box_vertices(center,size)
+        for i,j in [(0,1),(1,2),(2,3),(3,0),(4,5),(5,6),(6,7),(7,4),(0,4),(1,5),(2,6),(3,7)]:
+            cable(label+" perimeter",[verts[i],verts[j]],.67,
+                  "23_Technical_Guides/Dual intake reserves","Cold",smooth=False)
+    for name in ("PS5","PS3","PS4","PS2","PS1"):
+        (x,y,z),(w,d,h) = ASSET_BOUNDS[name]
+        perimeter = [(x-w/2,y-d/2,135),(x+w/2,y-d/2,135),
+                     (x+w/2,y+d/2,135),(x-w/2,y+d/2,135),(x-w/2,y-d/2,135)]
+        cable(name+" installed outline above the auxiliary deck",perimeter,.45,
+              "23_Technical_Guides/Installed upper outlines","Dim ink",smooth=False)
 
 
 def arrow(name, points, mat, radius=2.2):
@@ -1145,6 +1348,19 @@ VIEWS = [
     ("07_airflow", "Airflow concept", "Illustrative flow paths / no simulation results", (-645,1510,970), (W/2,D/2,285), 1190, (1920,1280)),
     ("08_exploded", "Exploded assembly", "Major service modules and panel interfaces", (1310,-1750,1290), (W/2,193,317), 1690, (1920,1280)),
     ("09_top_internal", "Top plan", "Upper packaging clearances / auxiliary layout alongside", (W/2+142,D/2,1460), (W/2+142,D/2,0), 1160, (1920,1280)),
+    ("10_connected_assembly", "Connected assembly", "Installed positions / covers lifted off", (760,-1250,910), (W/2,185,300), 1040, (1600,1200)),
+    ("11_power_distribution", "Power distribution", "Ten occupied Schuko outlets / detachable cordsets", (-540,35,550), (102,231,76), 570, (1600,1200)),
+    ("12_video_distribution", "Video distribution", "RGB conditioning / component + stereo / five HDMI inputs", (715,-180,670), (290,233,92), 535, (1600,1200)),
+    ("13_router_ethernet", "Router and Ethernet", "Five wired consoles and WAN / compact LAN expansion", (680,630,550), (296,335,73), 460, (1600,1200)),
+    ("14_controller_adapters", "Controller adapters", "Two physical controller ports per legacy console", (604,-470,430), (292,98,174), 390, (1600,1200)),
+    ("15_control_wiring", "ESP32 and control wiring", "Detachable low-voltage looms / isolated console interfaces", (633,-230,520), (282,163,53), 410, (1600,1200)),
+    ("16_ps5_dual_intake", "PS5 dual intake clearance", "Stock cooling volume / both inlet envelopes in blue", (-430,-239,710), (103,185,437), 460, (1600,1200)),
+    ("17_antenna_placement", "Antenna placement", "Original-device RF envelopes and thin coax routes", (-460,-1050,760), (205,174,334), 830, (1600,1200)),
+    ("18_tray_fasteners", "Tray and hardware detail", "Drilled trays / insulating spacers / retained guide rails", (745,-15,550), (296,159,193), 383, (1600,1200)),
+    ("19_panel_attachment", "Panel attachment", "Captive fasteners, tabs, filter clips and USB hatch hardware", (660,-670,735), (226,145,307), 1000, (1600,1200)),
+    ("20_cable_routing", "Cable routing", "Installed cable paths / service slack and cable guides", (835,-855,813), (207,196,259), 810, (1600,1200)),
+    ("21_exploded_service", "Exploded service assembly", "Tool-released panels, cradles and tray groups", (1310,-1750,1290), (W/2,193,317), 1690, (1600,1200)),
+    ("22_installed_top", "Installed auxiliary plan", "Top-down section at the technical deck / outlines above", (W/2,D/2,1460), (W/2,D/2,0), 752, (1600,1200)),
 ]
 
 
@@ -1185,12 +1401,20 @@ def overlays(scene, camera, label, subtitle, scale, size, number):
     if number == 8:
         add("Exploded left group","PS5 CRADLE / FILTER CASSETTE",(left,-half_y+37),scale*.0098)
         add("Exploded right group","UPRIGHT SLEDS / LEGACY TRAYS / FAN CASSETTES",(scale*.115,-half_y+37),scale*.0098)
+    if number in (10,12,13,15,20,22):
+        add("Cable category legend","AMBER   ANALOG / POWER     BLUE   ETHERNET / CONTROL     VIOLET   HDMI     TEAL   USB",
+            (left,-half_y+22),scale*.0087,"Caption")
     if number == 9:
         add("Upper plan legend","UPPER CHASSIS / TOP REMOVED",(left,-half_y+36),scale*.010)
         add("Auxiliary plan legend","LOWER BAY / DECKS DISPLAYED SIDE BY SIDE",(scale*.025,-half_y+36),scale*.009)
 
 
 def move_for(number,key):
+    if number == 21:
+        number = 8
+    if number == 19:
+        return {"01_Enclosure/Right service skin":(64,0,9),"01_Enclosure/Top cover":(0,0,46),
+                "01_Enclosure/USB flap":(0,-29,-13)}.get(key)
     if key.startswith("17_Antennas/"):
         host = key.split("/",1)[1]
         key = MODULE_COLLECTIONS.get(host, "13_Networking" if host == "router" else key)
@@ -1243,8 +1467,49 @@ def move_for(number,key):
     return None
 
 
+def technical_visibility(number,key):
+    if key.startswith("23_"):
+        return (number==16 and "Dual intake" in key) or (number==22 and "upper outlines" in key)
+    if number == 21:
+        return visible(8,key)
+    if key.startswith(("19_","20_","21_","22_")):
+        return number==16 and key.startswith("20_Airflow")
+    enclosure = key.startswith("01_")
+    right_legacy = key.startswith(("03_","04_"))
+    guides = key.startswith("02_Structural_Frame/Tray")
+    if number==10:
+        return visible(6,key)
+    if number==11:
+        return key.startswith("11_") or key in {"18_Cables/AC power","18_Cables/DC power"}
+    if number==12:
+        return key.startswith("12_") or key in {"18_Cables/Analog video","18_Cables/HDMI"}
+    if number==13:
+        return key.startswith("13_") or key in {"18_Cables/Ethernet","18_Cables/Clips, channels and straps"}
+    if number==14:
+        return right_legacy or key=="18_Cables/Controller"
+    if number==15:
+        return key.startswith("15_") or key in {"18_Cables/Control","18_Cables/Temperature","18_Cables/FFC","18_Cables/Fan"}
+    if number==16:
+        return key.startswith("07_") or key.endswith("Straight exhaust collars")
+    if number==17:
+        return key.startswith(("17_","03_","04_","05_","06_","07_","08_","09_","10_","13_","02_")) or key=="18_Cables/Antenna" or (
+            enclosure and key.endswith(("Rear panels","Left service skin")))
+    if number==18:
+        return right_legacy or guides or key=="02_Structural_Frame/Fasteners"
+    if number==19:
+        return enclosure or key.startswith("02_") or key=="16_Cooling/Auxiliary fans"
+    if number==20:
+        return key.startswith(("02_","11_","12_","13_","14_","15_","18_")) or guides
+    if number==22:
+        return key.startswith(("11_","12_","13_","14_","15_")) or (
+            key.startswith("18_") and "Clips" not in key)
+    return True
+
+
 def visible(number,key):
-    if key.startswith(("19_","22_")):
+    if number >= 10:
+        return technical_visibility(number,key)
+    if key.startswith(("19_","22_","23_")):
         return False
     if key.startswith("20_"):
         return number == 7
@@ -1289,7 +1554,7 @@ def view_scene(number, spec):
     scene.collection.children.link(stage)
     lighting = bpy.data.collections.new(name+" photo studio")
     scene.collection.children.link(lighting)
-    setup_lighting(scene,lighting,floor=number in (1,6,7,9))
+    setup_lighting(scene,lighting,floor=number in (1,6,7,9,10,19,20,22))
     cam_data = bpy.data.cameras.new(label+" camera")
     cam_data.clip_start = .016
     cam = bpy.data.objects.new(label+" camera",cam_data)
@@ -1350,7 +1615,7 @@ def masters():
                 "Power access hatch","USB flap","Left service skin","Right service skin","Top cover"}
     for view_layer in (open_view,closed_view):
         for item in view_layer.layer_collection.children:
-            if item.name.startswith(("19_","20_","21_","22_")):
+            if item.name.startswith(("19_","20_","21_","22_","23_")):
                 item.exclude = True
         for item in view_layer.layer_collection.children["01_Enclosure"].children:
             if item.name in shutters:
@@ -1399,13 +1664,15 @@ def generate():
     auxiliary_assets()
     cooling()
     antennas()
-    harnesses()
+    integration.build(sys.modules[__name__])
+    mounting_details()
+    technical_guides()
     airflow()
     dimensions()
     main = masters()
     bpy.context.view_layer.update()
     main["Outer XYZ mm"] = (W,D,H)
-    main["Model status"] = "Preliminary dimensional concept, " + main.name
+    main["Model status"] = "V0.2.0 preliminary detailed hardware integration"
     main["Axis convention"] = "+X right, +Y rear, +Z up; geometry in meters; configuration in mm"
     main["Volume liters"] = W*D*H/1e6
     facts = bpy.data.texts.new("Packaging data.json")
@@ -1416,7 +1683,7 @@ def generate():
                 "Edit the part collections in 00 Editable assembly. It opens on Open enclosure.\n"
                 "Use the view layer selector for Closed enclosure or PSP, PS Vita and PS TV.\n"
                 "Enable collections 19–21 for check volumes, conceptual airflow and dimensions.\n"
-                "Scenes 01–09 use the original parts and collection instances to show service positions.\n"
+                "Scenes 01–22 use original parts and collection instances to show service positions.\n"
                 "JSON files record dimensions and source confidence. Revision changes require port and thermal geometry checks.\n"
                 "See README.md and docs/design_report.md alongside the model.\n")
     bpy.context.preferences.filepaths.save_version = 0

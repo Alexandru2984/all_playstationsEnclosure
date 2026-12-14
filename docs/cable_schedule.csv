@@ -1,0 +1,110 @@
+ID,From,To,Interface,Centerline mm,Service allowance estimate mm,Jacket OD mm,Target radius mm,Modeled minimum radius mm,Status,Notes,Geometric review,Nearby cable runs
+AC-01,Schuko outlet 01,PS1 power entry,AC power,807,850,5.4,22,17.27,Required,"Intact commercial or donor cordset. Verify donor inlet, repeatable release and cable exit against purchased cord.",,
+AC-02,Schuko outlet 02,PS2 adapter AC cord,AC power,350,400,5.4,22,22.0,Required,"Intact commercial or donor cordset. Verify donor inlet, repeatable release and cable exit against purchased cord.",,
+AC-03,Schuko outlet 03,PSP adapter AC cord,AC power,218,300,5.4,22,17.15,Required,"Intact commercial or donor cordset. Verify donor inlet, repeatable release and cable exit against purchased cord.",,
+AC-04,Schuko outlet 04,Vita adapter AC cord,AC power,253,300,5.4,22,15.08,Required,"Intact commercial or donor cordset. Verify donor inlet, repeatable release and cable exit against purchased cord.",,AC-03
+AC-05,Schuko outlet 05,PSTV adapter AC cord,AC power,280,350,5.4,22,22.0,Required,"Intact commercial or donor cordset. Verify donor inlet, repeatable release and cable exit against purchased cord.",,AC-03
+AC-06,Schuko outlet 06,PS3 provisional rear AC,AC power,819,900,5.4,22,22.0,Required,"Intact commercial or donor cordset. Verify donor inlet, repeatable release and cable exit against purchased cord.",,
+AC-07,Schuko outlet 07,PS4 provisional rear AC,AC power,845,900,5.4,22,22.0,Required,"Intact commercial or donor cordset. Verify donor inlet, repeatable release and cable exit against purchased cord.",,"AC-05, AC-06"
+AC-08,Schuko outlet 08,PS5 AC,AC power,250,300,5.4,22,22.0,Required,"Intact commercial or donor cordset. Verify donor inlet, repeatable release and cable exit against purchased cord.",,AC-06
+AC-09,Schuko outlet 09,Router adapter AC cord,AC power,58,100,5.4,22,22.0,Required,"Intact commercial or donor cordset. Verify donor inlet, repeatable release and cable exit against purchased cord.",,"AC-06, AC-07, AC-08"
+AC-10,Schuko outlet 10,Commercial auxiliary supply AC,AC power,101,150,5.4,22,22.0,Required,"Intact commercial or donor cordset. Verify donor inlet, repeatable release and cable exit against purchased cord.",,AC-08
+DC-01,PS2 top pigtail exit,PS2 power entry,DC power,807,850,2.8,10,10.0,Required,"Original console/router adapter retained; measure barrel, shell, polarity and donor cable length.",,
+DC-02,PSP top pigtail exit,PSP original DC / charging inlet,DC power,254,300,2.8,10,10.0,Required,"Original console/router adapter retained; measure barrel, shell, polarity and donor cable length.",,
+DC-03,Vita adapter DC cord,Vita original DC / charging inlet,DC power,645,700,2.8,10,10.0,Required,"Original console/router adapter retained; measure barrel, shell, polarity and donor cable length.",,
+DC-04,PSTV adapter DC cord,PSTV original DC / charging inlet,DC power,299,350,2.8,10,10.0,Required,"Original console/router adapter retained; measure barrel, shell, polarity and donor cable length.",,
+DC-05,Router adapter DC cord,router DC,DC power,539,600,2.8,10,10.0,Required,"Original console/router adapter retained; measure barrel, shell, polarity and donor cable length.",,
+5V-01,Auxiliary 5 V output 1,upscaler 5V,USB power,371,450,2.8,10,9.4,Required,"5 V engineering allocation 2.00 A, confirm supplied device, plug and polarity.",,
+5V-02,Auxiliary 5 V output 2,hdmi switch 5V,USB power,250,300,2.8,10,8.74,Required,"5 V engineering allocation 0.80 A, confirm supplied device, plug and polarity.",,5V-01
+5V-03,Auxiliary 5 V output 3,usb switch 5V,USB power,584,650,2.8,10,10.0,Conditional,"5 V engineering allocation 2.00 A, confirm supplied device, plug and polarity.",,"5V-01, 5V-02"
+5V-04,Auxiliary 5 V output 4,esp32 5V,USB power,487,550,2.8,10,10.0,Required,"5 V engineering allocation 0.90 A, confirm supplied device, plug and polarity.",,5V-03
+5V-05,Auxiliary 5 V output 5,fan control 5V,USB power,500,550,2.8,10,10.0,Required,"5 V engineering allocation 0.80 A, confirm supplied device, plug and polarity.",,"5V-04, DC-01, DC-03"
+5V-06,Auxiliary 5 V output 6,network switch DC,USB power,288,350,2.8,10,10.0,Required,"5 V engineering allocation 0.75 A, confirm supplied device, plug and polarity.",,
+5V-07,Auxiliary 5 V output 7,video adapters 5V,USB power,173,250,2.8,10,9.13,Required,"5 V engineering allocation 1.00 A, confirm supplied device, plug and polarity.",,5V-06
+5V-08,Auxiliary 5 V output 8,vita host 5V,USB power,373,450,2.8,10,10.0,Conditional,"5 V engineering allocation 2.30 A, confirm supplied device, plug and polarity. Substitute a ≤2.3 A host or revise the supply budget; Pi Zero 2 W official supply is 2.5 A.",,5V-07
+5V-09,Auxiliary 5 V output 9,Front charging-only USB,USB power,607,650,2.8,10,7.6,Conditional,"5 V engineering allocation 1.00 A, confirm supplied device, plug and polarity.",,"5V-07, 5V-08, DC-05"
+AV-01,PS1 AV Multi,video adapters RGB,Analog video,498,550,5.8,18,8.3,Required,Native RGB SCART to RGB2COMP-format transcoder. Use donor-compatible sync and analog audio.,,
+AV-02,PS2 AV Multi,PS2 YPbPr/stereo branch,Analog video,676,750,5.8,18,18.0,Required,,,"5V-06, 5V-07"
+AV-03,PSP supported TV output,PSP YPbPr/stereo branch,Analog video,209,250,5.8,18,18.0,Conditional,PSP revision and external control TBD. PSP-1000 has no native TV output.,,"5V-03, 5V-04, DC-05"
+AV-11,video adapters out1,analog switch bank1.1,Analog video,317,400,5.8,18,18.0,Required,PS1 transcoded Y. Same five-way loom.,,
+AV-21,PS2 YPbPr/stereo branch,analog switch bank2.1,Analog video,132,200,5.8,18,18.0,Required,PS2 Y. Same breakout loom.,,
+AV-31,PSP YPbPr/stereo branch,analog switch bank3.1,Analog video,175,250,5.8,18,18.0,Conditional,PSP Y. Same breakout loom.,,
+AV-41,analog switch bank4.1,upscaler in1,Analog video,83,150,5.8,18,18.0,Required,Selected Y.,,
+AV-12,video adapters out2,analog switch bank1.2,Analog video,341,400,5.8,18,16.85,Required,PS1 transcoded Pb. Same five-way loom.,,5V-06
+AV-22,PS2 YPbPr/stereo branch,analog switch bank2.2,Analog video,142,200,5.8,18,18.0,Required,PS2 Pb. Same breakout loom.,,
+AV-32,PSP YPbPr/stereo branch,analog switch bank3.2,Analog video,188,250,5.8,18,18.0,Conditional,PSP Pb. Same breakout loom.,,
+AV-42,analog switch bank4.2,upscaler in2,Analog video,81,150,5.8,18,18.0,Required,Selected Pb.,,
+AV-13,video adapters out3,analog switch bank1.3,Analog video,360,400,5.8,18,18.0,Required,PS1 transcoded Pr. Same five-way loom.,,5V-06
+AV-23,PS2 YPbPr/stereo branch,analog switch bank2.3,Analog video,152,200,5.8,18,18.0,Required,PS2 Pr. Same breakout loom.,,
+AV-33,PSP YPbPr/stereo branch,analog switch bank3.3,Analog video,196,250,5.8,18,18.0,Conditional,PSP Pr. Same breakout loom.,,
+AV-43,analog switch bank4.3,upscaler in3,Analog video,79,150,5.8,18,18.0,Required,Selected Pr.,,
+AV-14,video adapters out4,analog switch bank1.4,Analog video,370,450,5.8,18,18.0,Required,PS1 transcoded L audio. Same five-way loom.,,DC-05
+AV-24,PS2 YPbPr/stereo branch,analog switch bank2.4,Analog video,162,250,5.8,18,18.0,Required,PS2 L audio. Same breakout loom.,,
+AV-34,PSP YPbPr/stereo branch,analog switch bank3.4,Analog video,203,250,5.8,18,18.0,Conditional,PSP L audio. Same breakout loom.,,
+AV-44,analog switch bank4.4,upscaler in4,Analog video,77,150,5.8,18,18.0,Required,Selected L audio.,,
+AV-15,video adapters out5,analog switch bank1.5,Analog video,381,450,5.8,18,18.0,Required,PS1 transcoded R audio. Same five-way loom.,,
+AV-25,PS2 YPbPr/stereo branch,analog switch bank2.5,Analog video,172,250,5.8,18,18.0,Required,PS2 R audio. Same breakout loom.,,
+AV-35,PSP YPbPr/stereo branch,analog switch bank3.5,Analog video,215,300,5.8,18,18.0,Conditional,PSP R audio. Same breakout loom.,,
+AV-45,analog switch bank4.5,upscaler in5,Analog video,75,150,5.8,18,18.0,Required,Selected R audio.,,
+HD-01,upscaler HDMI,hdmi switch in1,HDMI,251,300,5.7,22,22.0,Required,,,
+HD-02,PS3 provisional rear HDMI,hdmi switch in2,HDMI,352,400,5.7,22,22.0,Required,,,"DC-01, HD-01"
+HD-03,PS4 provisional rear HDMI,hdmi switch in3,HDMI,445,500,5.7,22,22.0,Required,,,"DC-01, HD-01, HD-02"
+HD-04,PS TV HDMI,hdmi switch in4,HDMI,667,750,5.7,22,17.55,Required,,,"5V-03, 5V-04, 5V-08, AV-03, AV-15, DC-05, HD-01, HD-03"
+HD-05,vita host HDMI,hdmi switch in5,HDMI,271,350,5.7,22,22.0,Conditional,,,HD-01
+HD-06,hdmi switch out,Rear HDMI OUT 1,HDMI,306,350,5.7,22,22.0,Required,Shared output. The PS5 HDMI port is accessible directly with an external cable.,,
+NET-01,Rear uplink coupler,Router WAN,Ethernet,161,250,3.8,16,8.04,Required,,,
+NET-02,Router LAN 1,PS2 onboard Ethernet,Ethernet,505,550,3.8,16,16.0,Required,,,"DC-05, HD-02"
+NET-03,Router LAN 2,PS3 provisional rear LAN,Ethernet,563,650,3.8,16,11.4,Required,,,"DC-01, HD-02, HD-06"
+NET-04,Router LAN 3,PS4 provisional rear LAN,Ethernet,657,700,3.8,16,16.0,Required,,,"DC-01, HD-03, HD-06, NET-03"
+NET-05,Router LAN 4,network switch 1,Ethernet,316,400,3.8,16,16.0,Required,,,
+NET-06,network switch 2,PS5 LAN,Ethernet,831,900,3.8,16,16.0,Required,,,"5V-07, 5V-08"
+NET-07,network switch 3,PS TV LAN,Ethernet,488,550,3.8,16,12.86,Required,,,"5V-09, DC-05"
+USB-01,PS2 USB host 1,usb switch host1,USB,445,500,4.0,15,15.0,Required,One switched upstream host per selected position. Each console uses its dedicated upstream lead.,,
+USB-02,PS3 front USB host,usb switch host2,USB,444,500,4.0,15,15.0,Required,One switched upstream host per selected position. Each console uses its dedicated upstream lead.,,
+USB-03,PS4 front USB host,usb switch host3,USB,531,600,4.0,15,15.0,Required,One switched upstream host per selected position. Each console uses its dedicated upstream lead.,,USB-02
+USB-04,PS5 USB,usb switch host4,USB,852,900,4.0,15,15.0,Required,One switched upstream host per selected position. Each console uses its dedicated upstream lead.,,"5V-04, 5V-09, DC-03, DC-05, HD-04, USB-01"
+USB-11,usb switch device1,Front USB 1,USB,67,150,4.0,15,15.0,Required,,,
+USB-12,usb switch device2,Front USB 2,USB,64,150,4.0,15,15.0,Required,,,
+USB-13,usb switch device3,Front USB 3,USB,61,150,4.0,15,15.0,Required,,,
+USB-14,usb switch device4,Rear downstream USB service,USB,498,550,4.0,15,15.0,Required,Rear socket is fourth downstream port.,,NET-03
+USB-15,PS5 front USB-C,Optional PS5 active front USB-C upstream,USB,358,400,4.0,15,15.0,Conditional,Reserve an approved bus-powered active interface with an upstream and downstream port; verify USB link and module fit.,,"AV-22, DC-04"
+USB-16,PS2 USB host 2,permanent storage USB,USB,398,450,4.0,15,5.78,Conditional,"Permanent PS2 storage path / optional OPL medium, independent of selector.",,
+USB-17,Vita capture lead parked beside charge jack,vita host USB,USB,702,750,4.0,15,15.0,Conditional,"Same Vita Micro USB jack is repatched here. Verify UVC host, OTG role and simultaneous power before selection.",,"DC-03, DC-04, HD-04, HD-05, NET-07, USB-04"
+PAD-11,PS1 BlueRetro output 1,PS1 original controller 1,Controller,5,50,3.4,12,,Required,One adapter per console with one separate harness per controller port.,,
+PAD-12,PS1 BlueRetro output 2,PS1 original controller 2,Controller,5,50,3.4,12,,Required,One adapter per console with one separate harness per controller port.,,
+PAD-21,PS2 BlueRetro output 1,PS2 original controller 1,Controller,7,50,3.4,12,,Required,One adapter per console with one separate harness per controller port.,,
+PAD-22,PS2 BlueRetro output 2,PS2 original controller 2,Controller,7,50,3.4,12,,Required,One adapter per console with one separate harness per controller port.,,
+CTL-01,esp32 isolator,isolated io source,Control,127,200,2.1,8,8.0,Required,,,
+CTL-02,esp32 selector,Selector interface bus,Control,118,200,2.1,8,8.0,Required,,,
+CTL-03,Selector interface analog,analog switch select,Control,246,300,2.1,8,5.64,Conditional,"Local device controller, dry-contact, IR emitter or physical actuator interface depends on selected selector.",,
+CTL-04,Selector interface hdmi,hdmi switch select,Control,234,300,2.1,8,8.0,Conditional,"Local device controller, dry-contact, IR emitter or physical actuator interface depends on selected selector.",,
+CTL-05,Selector interface usb,usb switch select,Control,330,400,2.1,8,8.0,Conditional,"Local device controller, dry-contact, IR emitter or physical actuator interface depends on selected selector.",,"AV-25, USB-01"
+KEY-01,isolated io PS1,PS1 original switch interface,Control,341,400,2.1,8,8.0,Required,Isolated dry-contact or revision-specific interface. Original daughterboard or FFC connector not yet measured.,,
+KEY-02,isolated io PS2,PS2 original switch interface,Control,387,450,2.1,8,8.0,Required,Isolated dry-contact or revision-specific interface. Original daughterboard or FFC connector not yet measured.,,USB-01
+KEY-03,isolated io PS3,PS3 original button board,Control,514,600,2.1,8,8.0,Required,Isolated dry-contact or revision-specific interface. Original daughterboard or FFC connector not yet measured.,,
+KEY-04,isolated io PS4,PS4 original button board,Control,602,650,2.1,8,8.0,Required,Isolated dry-contact or revision-specific interface. Original daughterboard or FFC connector not yet measured.,,USB-04
+KEY-05,isolated io PS5,PS5 original button board,Control,593,650,2.1,8,8.0,Required,Isolated dry-contact or revision-specific interface. Original daughterboard or FFC connector not yet measured.,,"DC-01, NET-07, USB-04, USB-17"
+KEY-06,isolated io PSP,PSP original switch flex adapter,Control,632,700,2.1,8,8.0,Required,Isolated dry-contact or revision-specific interface. Original daughterboard or FFC connector not yet measured.,,"KEY-02, KEY-04, KEY-05, USB-17"
+KEY-07,isolated io Vita,Vita original switch flex adapter,Control,837,900,2.1,8,8.0,Required,Isolated dry-contact or revision-specific interface. Original daughterboard or FFC connector not yet measured.,,"AV-32, DC-03, KEY-04, KEY-05, KEY-06, USB-17"
+KEY-08,isolated io PSTV,PSTV original switch flex adapter,Control,677,750,2.1,8,8.0,Required,Isolated dry-contact or revision-specific interface. Original daughterboard or FFC connector not yet measured.,,"AV-32, DC-03, KEY-05, KEY-06, KEY-07, USB-17"
+UI-1,esp32 display,Display carrier,Control,642,700,2.1,8,8.0,Required,,,
+UI-2,esp32 IR,Front IR receiver,Control,612,700,2.1,8,8.0,Required,,,KEY-01
+UI-3,esp32 button,Front select switch,Control,659,700,2.1,8,8.0,Required,,,UI-2
+FAN-00,esp32 fans,fan control input,Control,84,150,2.1,8,8.0,Required,,,
+TMP-00,esp32 temperature,fan control telemetry,Temperature,126,200,1.35,6,6.0,Required,,,
+FAN-01,fan control fan1,Auxiliary fan 1 detachable lead,Fan,575,650,2.1,8,3.58,Required,5 V PWM fan reserved. Use a controller confirmed for this voltage and fan family.,,
+FAN-02,fan control fan2,Auxiliary fan 2 detachable lead,Fan,794,850,2.1,8,8.0,Required,5 V PWM fan reserved. Use a controller confirmed for this voltage and fan family.,,KEY-04
+TMP-01,fan control sensor1,Left cold-air frame sensor tip,Temperature,605,650,1.35,6,6.0,Required,,,USB-17
+TMP-02,fan control sensor2,Right inlet frame sensor tip,Temperature,563,650,1.35,6,6.0,Required,,,USB-16
+TMP-03,fan control sensor3,Technical bay outlet sensor tip,Temperature,211,300,1.35,6,6.0,Required,,,
+STAT-01,esp32 status,Optional isolated status input harness park,Control,164,250,2.1,8,8.0,Conditional,Service coupon only until a revision-specific status sensing interface is chosen.,,
+RF-01,PS5 radio service jack 1,PS5 upper cable retained radiator A,Antenna,75,150,1.13,5,5.0,Provisional,Reference RF path and micro-coax envelope; match donor connector and factory assembly.,,
+RF-02,PS5 radio service jack 2,PS5 leading radiator B,Antenna,54,100,1.13,5,5.0,Provisional,Reference RF path and micro-coax envelope; match donor connector and factory assembly.,,
+RF-03,PS4 radio service jack 3,PS4 front strip,Antenna,37,100,1.13,5,5.0,Provisional,Reference RF path and micro-coax envelope; match donor connector and factory assembly.,,
+RF-04,PS3 radio service jack 4,PS3 upper outer radiator,Antenna,39,100,1.13,5,5.0,Provisional,Reference RF path and micro-coax envelope; match donor connector and factory assembly.,,
+RF-05,PSP radio service jack 5,PSP original Wi-Fi edge,Antenna,16,100,1.13,5,5.0,Provisional,Reference RF path and micro-coax envelope; match donor connector and factory assembly.,,
+RF-06,Vita radio service jack 6,Vita shoulder Wi-Fi antenna,Antenna,28,100,1.13,5,5.0,Provisional,Reference RF path and micro-coax envelope; match donor connector and factory assembly.,,
+RF-07,PSTV radio service jack 7,PS TV antenna reserve,Antenna,12,100,1.13,5,5.0,Provisional,Reference RF path and micro-coax envelope; match donor connector and factory assembly.,,
+RF-08,router radio service jack 8,Router internal RF region,Antenna,18,100,1.13,5,5.0,Provisional,Reference RF path and micro-coax envelope; match donor connector and factory assembly.,,
+RF-09,PS1 radio service jack 9,PS1 adapter edge antenna,Antenna,26,100,1.13,5,5.0,Provisional,Reference RF path and micro-coax envelope; match donor connector and factory assembly.,,
+RF-10,PS2 radio service jack 10,PS2 adapter edge antenna,Antenna,23,100,1.13,5,5.0,Provisional,Reference RF path and micro-coax envelope; match donor connector and factory assembly.,,

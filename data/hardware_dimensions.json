@@ -484,25 +484,26 @@
     },
     "router": {
       "xyz": [
-        120,
         101,
+        120,
         37
       ],
-      "confidence": "VERIFIED",
+      "confidence": "DERIVED",
       "revision": "MikroTik hAP ax2 packaging representative",
       "sources": [
         "https://mikrotik.com/product/hap_ax2",
         "https://manual.mikrotik.com/hardware/hap-ax-2/"
-      ]
+      ],
+      "method": "Manufacturer case 120 × 101 × 37 mm rotated to face its wired ports into the right Loom lane; port placement provisional."
     },
     "analog_switch": {
       "xyz": [
         148,
-        57,
-        23
+        74,
+        25
       ],
-      "confidence": "PLACEHOLDER",
-      "revision": "3+ inputs plus audio, format TBD"
+      "confidence": "ESTIMATED",
+      "method": "Three switched YPbPr plus stereo banks and one output. PCB and fascia reserve pending selector selection."
     },
     "upscaler": {
       "xyz": [
@@ -525,34 +526,40 @@
         23
       ],
       "confidence": "PLACEHOLDER",
-      "revision": "5\u20138 input, 1 output"
+      "revision": "5–8 input, 1 output"
     },
     "video_adapters": {
       "xyz": [
-        105,
-        33,
-        20
+        103,
+        50,
+        24
       ],
-      "confidence": "PLACEHOLDER",
-      "revision": "format normalization allowance"
+      "confidence": "ESTIMATED",
+      "method": "RGB2COMP-format reserve with external SCART/component plug access.",
+      "sources": [
+        "https://www.retrotink.com/shop/rgb2comp"
+      ]
     },
     "usb_switch": {
       "xyz": [
-        98,
-        64,
-        24
+        94,
+        94,
+        26
       ],
-      "confidence": "PLACEHOLDER",
-      "revision": "one selected target host at a time"
+      "confidence": "VERIFIED",
+      "reference": "StarTech HBS304A24A",
+      "sources": [
+        "https://www.startech.com/en-eu/products/hbs304a24a"
+      ]
     },
     "vita_host": {
       "xyz": [
-        93,
-        62,
-        25
+        82,
+        47,
+        22
       ],
-      "confidence": "PLACEHOLDER",
-      "revision": "optional USB host with HDMI output"
+      "confidence": "ESTIMATED",
+      "method": "Low-draw UVC host plus carrier cover. USB power eligibility remains unresolved."
     },
     "esp32": {
       "xyz": [
@@ -593,6 +600,40 @@
       "sources": [
         "https://www.noctua.at/en/products/nf-a12x25-uln/specifications"
       ]
+    },
+    "network_switch": {
+      "xyz": [
+        90,
+        72,
+        23
+      ],
+      "confidence": "VERIFIED",
+      "reference": "TP-Link LS1005G",
+      "sources": [
+        "https://www.tp-link.com/us/home-networking/5-port-switch/ls1005g/"
+      ]
+    },
+    "aux_supply": {
+      "xyz": [
+        27,
+        112,
+        68
+      ],
+      "confidence": "DERIVED",
+      "method": "Anker PowerPort 10 A2133, 112 × 68 × 27 mm case rotated onto edge. Port positions are provisional.",
+      "sources": [
+        "https://www.ankerjapan.com/products/a2133",
+        "https://lp.ankerjapan.com/hubfs/aoos/manual/A2133Manual.pdf"
+      ]
+    },
+    "permanent_storage": {
+      "xyz": [
+        22,
+        59,
+        14
+      ],
+      "confidence": "ESTIMATED",
+      "method": "Tethered low-profile USB storage, mounted off the PS2 tray."
     }
   }
 }
